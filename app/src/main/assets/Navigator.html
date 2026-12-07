@@ -1,0 +1,1780 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Campus Navigator</title>
+<style>
+:root{
+  --ink:#111827;--mut:#6b7280;--line:#e5e7eb;--card:#ffffff;
+  --blue:#2563eb;--blue-soft:#eff6ff;--red:#ef4444;--orange:#f97316;--green:#16a34a;
+  --sat:env(safe-area-inset-top,0px);
+  --sab:env(safe-area-inset-bottom,0px);
+  --sal:env(safe-area-inset-left,0px);
+  --sar:env(safe-area-inset-right,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#1f2937;user-select:none}
+#map{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+/* Top search & toolbar */
+.top-bar{
+  position:fixed;top:calc(10px + var(--sat));left:calc(10px + var(--sal));right:calc(10px + var(--sar));
+  z-index:20;display:flex;flex-direction:column;gap:6px;pointer-events:none;
+}
+.search-row{display:flex;gap:8px;align-items:center;pointer-events:auto}
+.search-box{
+  flex:1;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.96);
+  backdrop-filter:blur(10px);border-radius:14px;padding:4px 8px 4px 14px;
+  box-shadow:0 4px 18px rgba(15,23,42,.22);border:1px solid rgba(255,255,255,.8);
+  min-height:48px;
+}
+.search-box svg{flex:0 0 auto;color:var(--mut)}
+.search-box input{
+  flex:1;min-width:0;border:0;outline:0;background:transparent;font:15px/1.3 inherit;color:var(--ink);
+  padding:8px 0;
+}
+.search-box input::placeholder{color:#9ca3af}
+.icon-btn{
+  width:44px;height:44px;border:0;border-radius:12px;background:rgba(255,255,255,.96);
+  backdrop-filter:blur(10px);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 18px rgba(15,23,42,.22);cursor:pointer;flex:0 0 auto;font-size:18px;
+}
+.icon-btn.clear-q{width:36px;height:36px;box-shadow:none;background:#f3f4f6;border-radius:10px;font-size:15px;display:none}
+.icon-btn.clear-q.show{display:inline-flex}
+.icon-btn.active{background:var(--blue);color:#fff}
+.icon-btn.sim-active{background:var(--orange);color:#fff}
+
+/* Autocomplete dropdown */
+.ac-list{
+  background:rgba(255,255,255,.98);backdrop-filter:blur(12px);border-radius:14px;
+  box-shadow:0 10px 28px rgba(15,23,42,.26);max-height:46vh;overflow-y:auto;
+  display:none;pointer-events:auto;border:1px solid var(--line);
+}
+.ac-list.open{display:block}
+.ac-item{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:12px 14px;border-bottom:1px solid #f3f4f6;cursor:pointer;min-height:48px;
+}
+.ac-item:last-child{border-bottom:0}
+.ac-item:active{background:#f3f4f6}
+.ac-name{font-weight:600;color:var(--ink);font-size:14px}
+.ac-sub{font-size:12px;color:var(--mut);margin-top:1px}
+.ac-dist{font-size:12px;font-weight:600;color:var(--blue);white-space:nowrap;background:var(--blue-soft);padding:3px 8px;border-radius:99px}
+
+/* Status / error banner */
+.banner{
+  align-self:center;max-width:520px;width:100%;background:rgba(17,24,39,.92);color:#fff;
+  padding:10px 14px;border-radius:12px;font-size:13px;display:none;align-items:center;
+  justify-content:space-between;gap:10px;box-shadow:0 6px 20px rgba(0,0,0,.28);pointer-events:auto;
+}
+.banner.show{display:flex}
+.banner.warn{background:rgba(180,83,9,.95)}
+.banner.err{background:rgba(185,28,28,.95)}
+.banner button{border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:8px;padding:6px 10px;font:600 12px inherit;cursor:pointer;min-height:32px}
+
+/* Right floating controls */
+.fab-col{
+  position:fixed;right:calc(10px + var(--sar));bottom:calc(24px + var(--sab));z-index:18;
+  display:flex;flex-direction:column;gap:8px;transition:bottom .22s ease;
+}
+body.has-sheet .fab-col{bottom:calc(168px + var(--sab))}
+body.sheet-expanded .fab-col{bottom:calc(48vh + 14px + var(--sab))}
+.fab{
+  width:46px;height:46px;border-radius:14px;border:0;background:rgba(255,255,255,.96);
+  backdrop-filter:blur(10px);color:var(--ink);box-shadow:0 4px 16px rgba(15,23,42,.24);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;font:700 18px/1 inherit;
+}
+.fab.fit{font-size:12px;font-weight:700}
+.fab.active{background:var(--blue);color:#fff}
+.fab.sim{background:var(--orange);color:#fff}
+.fab-group{display:flex;flex-direction:column;background:rgba(255,255,255,.96);border-radius:14px;box-shadow:0 4px 16px rgba(15,23,42,.24);overflow:hidden}
+.fab-group .fab{box-shadow:none;border-radius:0;background:transparent}
+.fab-group .fab+.fab{border-top:1px solid var(--line)}
+
+/* Bottom sheet */
+.sheet{
+  position:fixed;left:calc(8px + var(--sal));right:calc(8px + var(--sar));
+  bottom:calc(8px + var(--sab));z-index:25;background:var(--card);border-radius:18px;
+  box-shadow:0 -4px 28px rgba(15,23,42,.28);transform:translateY(calc(100% + 24px));
+  transition:transform .24s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;
+  max-height:54vh;overflow:hidden;
+}
+body.has-sheet .sheet{transform:translateY(0)}
+.sheet-head{padding:10px 14px 12px;cursor:pointer;border-bottom:1px solid var(--line)}
+.sheet-grip{width:38px;height:4px;border-radius:99px;background:#d1d5db;margin:0 auto 8px}
+.sheet-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.sheet-title{font-size:16px;font-weight:700;color:var(--ink);line-height:1.25}
+.sheet-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:4px;font-size:13px;color:var(--mut)}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;font-weight:600;font-size:12px}
+.badge.time{background:var(--blue-soft);color:var(--blue)}
+.badge.arrived{background:#dcfce7;color:#15803d}
+.badge.est{background:#fef3c7;color:#b45309}
+.sheet-actions{display:flex;gap:6px;flex:0 0 auto}
+.btn-sm{
+  min-width:44px;height:44px;border:1px solid var(--line);background:#fff;border-radius:12px;
+  color:var(--ink);font:600 13px inherit;padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
+}
+.btn-sm.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.sheet-steps{overflow-y:auto;padding:4px 14px 12px;display:none}
+body.sheet-expanded .sheet-steps{display:block}
+.step-row{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid #f3f4f6;font-size:13.5px}
+.step-row:last-child{border-bottom:0}
+.step-num{
+  width:24px;height:24px;border-radius:99px;background:var(--blue-soft);color:var(--blue);
+  font:700 12px/24px inherit;text-align:center;flex:0 0 auto;margin-top:1px;
+}
+.step-row.last .step-num{background:#dcfce7;color:#15803d}
+
+/* Menu / Check network modal */
+.modal-bg{
+  position:fixed;inset:0;z-index:40;background:rgba(15,23,42,.5);display:none;
+  align-items:flex-end;justify-content:center;padding:12px;padding-bottom:calc(12px + var(--sab));
+}
+.modal-bg.open{display:flex}
+.modal{
+  width:100%;max-width:480px;background:#fff;border-radius:18px;padding:16px;
+  box-shadow:0 16px 40px rgba(0,0,0,.35);max-height:78vh;overflow-y:auto;
+}
+.modal h2{margin:0 0 8px;font-size:17px}
+.modal p{margin:6px 0;color:var(--mut);font-size:13px}
+.modal-btns{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.m-btn{
+  min-height:46px;border:1px solid var(--line);background:#fff;border-radius:12px;
+  padding:10px 14px;font:600 14px inherit;color:var(--ink);text-align:left;cursor:pointer;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.m-btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.net-out{margin-top:10px;padding:10px 12px;background:#f9fafb;border:1px solid var(--line);border-radius:12px;font-size:13px;display:none}
+.net-out.show{display:block}
+
+/* Empty state / Drop overlay */
+.welcome{
+  position:fixed;inset:0;z-index:30;background:rgba(17,24,39,.72);backdrop-filter:blur(6px);
+  display:none;align-items:center;justify-content:center;padding:20px;
+}
+.welcome.show{display:flex}
+.welcome-card{
+  width:100%;max-width:400px;background:#fff;border-radius:20px;padding:22px;text-align:center;
+  box-shadow:0 20px 50px rgba(0,0,0,.35);
+}
+.welcome-card h1{margin:0 0 8px;font-size:20px}
+.welcome-card p{margin:0 0 16px;color:var(--mut);font-size:13.5px}
+.upload-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;
+  border-radius:14px;border:0;background:var(--blue);color:#fff;font:600 15px inherit;cursor:pointer;
+}
+.drop-ring{
+  position:fixed;inset:12px;z-index:50;border:3px dashed #60a5fa;border-radius:20px;
+  background:rgba(37,99,235,.18);display:none;align-items:center;justify-content:center;
+  color:#fff;font:700 18px inherit;pointer-events:none;
+}
+.drop-ring.show{display:flex}
+</style>
+</head>
+<body>
+<canvas id="map"></canvas>
+
+<div class="top-bar">
+  <div class="search-row">
+    <div class="search-box">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input id="q" type="search" placeholder="Search campus buildings..." autocomplete="off">
+      <button id="clearQ" class="icon-btn clear-q" type="button" aria-label="Clear search">✕</button>
+    </div>
+    <button id="menuBtn" class="icon-btn" type="button" aria-label="Menu &amp; map tools">☰</button>
+  </div>
+  <div id="ac" class="ac-list"></div>
+  <div id="banner" class="banner"><span id="bannerTxt"></span><button id="bannerBtn" type="button">OK</button></div>
+</div>
+
+<div class="fab-col">
+  <button id="locBtn" class="fab" type="button" title="My location / Follow" aria-label="My location">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+  </button>
+  <button id="simBtn" class="fab" type="button" title="Set test location" aria-label="Set test location">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>
+  </button>
+  <div class="fab-group">
+    <button id="zi" class="fab" type="button" aria-label="Zoom in">+</button>
+    <button id="zo" class="fab" type="button" aria-label="Zoom out">−</button>
+  </div>
+  <button id="zf" class="fab fit" type="button" aria-label="Fit campus">Fit</button>
+</div>
+
+<div id="sheet" class="sheet" aria-live="polite">
+  <div id="sheetHead" class="sheet-head">
+    <div class="sheet-grip"></div>
+    <div class="sheet-top">
+      <div>
+        <div id="destName" class="sheet-title">Destination</div>
+        <div id="destMeta" class="sheet-meta"></div>
+      </div>
+      <div class="sheet-actions">
+        <button id="toggleSteps" class="btn-sm pri" type="button">Steps ▾</button>
+        <button id="closeRoute" class="btn-sm" type="button" aria-label="Close route">✕</button>
+      </div>
+    </div>
+  </div>
+  <div id="stepsList" class="sheet-steps"></div>
+</div>
+
+<div id="modalBg" class="modal-bg">
+  <div class="modal">
+    <h2>Navigator Tools</h2>
+    <p id="mapInfo">No map loaded.</p>
+    <div class="modal-btns">
+      <button id="pickBtn" class="m-btn pri" type="button"><span>📂 Load campus-layout.json</span><span>Browse</span></button>
+      <button id="chkNetBtn" class="m-btn" type="button"><span>🛣️ Check navigation network</span><span>Run</span></button>
+      <button id="hideNetBtn" class="m-btn" type="button" style="display:none"><span>Hide network overlay</span><span>✕</span></button>
+      <button id="clearSimBtn" class="m-btn" type="button" style="display:none"><span>📍 Return to live GPS</span><span>Reset</span></button>
+      <button id="closeModalBtn" class="m-btn" type="button"><span>Close</span><span></span></button>
+    </div>
+    <div id="netOut" class="net-out"></div>
+  </div>
+</div>
+
+<div id="welcome" class="welcome">
+  <div class="welcome-card">
+    <h1>Campus Navigator</h1>
+    <p>Upload your <b>campus-layout.json</b> exported from Campus Map Builder, or drag &amp; drop it anywhere on this screen.</p>
+    <button id="welcomePick" class="upload-btn" type="button">📂 Choose campus-layout.json</button>
+  </div>
+</div>
+
+<div id="dropRing" class="drop-ring">Drop campus-layout.json to load</div>
+<input id="fileInput" type="file" accept=".json,application/json" style="display:none">
+
+<script>
+(() => {
+'use strict';
+
+const $ = s => document.querySelector(s);
+const cv = $('#map'), mctx = cv.getContext('2d', {alpha:false});
+let g = mctx;
+
+const MLAT = 110541;
+const BT = {
+  academic:{n:'Academic / Classroom',f:'#f6c25b',w:'#cf8f26',t:'#a66a12',h:7},
+  admin:{n:'Admin / Office',f:'#9bbcea',w:'#5f88c4',t:'#3f679f',h:9},
+  facility:{n:'Gym / Facility',f:'#93d3b4',w:'#4ea684',t:'#2e7b5d',h:8},
+  landmark:{n:'Gate / Landmark',f:'#d9677c',w:'#9c3249',t:'#e9c46a',h:10},
+  plaza:{n:'Plaza / Concrete slab',f:'#cfd3d8',w:'#cfd3d8',t:'#9aa1aa',h:0},
+  parking:{n:'Parking / Open area',f:'#b4bcc7',w:'#b4bcc7',t:'#8892a0',h:0},
+  canteen:{n:'Canteen',f:'#f2a65a',w:'#c9772d',t:'#9a5518',h:6},
+  cafeteria:{n:'Cafeteria',f:'#ee8f86',w:'#c6605a',t:'#9a3b36',h:7},
+  rest:{n:'Resting area / Pavilion',f:'#c9a96b',w:'#7a5a2c',t:'#6b4f24',h:3.2,op:1,fl:'#e6dfca'},
+  walk:{n:'Covered walkway',f:'#aab4c3',w:'#5f6b7c',t:'#4b5563',h:3,op:1,fl:'#dedad0'}
+};
+const RT = {
+  main:{n:'Main road',w:8,c:'#4b5563'},
+  sec:{n:'Secondary road',w:5,c:'#6b7280'},
+  foot:{n:'Footpath',w:2.2,c:'#e6d9bd'},
+  conc:{n:'Concrete path',w:3.5,c:'#cfd2d6'},
+  wall:{n:'School wall',w:.8,c:'#cbc5b8'}
+};
+const TC = ['#4f9d4a','#3f8a52','#6aa84f'];
+const GR = ['#e3ecd6','#e9efe6','#f1ecdf','#e8dfc8','#dce8f3','#26323f'];
+const NAV_WALK = ['main','sec','foot','conc'];
+const ZMIN = 0.3, ZMAX = 60, WALK_SPEED_MPM = 78;
+
+let S = {o:{la:12.3965,ln:121.983}, bg:GR[0], gt:'grass', grid:false, night:false, B:[], R:[], T:[]};
+let V = {x:300, y:300, k:3};
+let dpr = 1, W = 1, H = 1, busy = 0, lg = [], GP = null, RTL = [], RTS = '';
+let G = null; // Navigation graph
+let bounds = null; // {minX, maxX, minY, maxY}
+
+// Dynamic state
+let userPos = null; // [x, y] smoothed map coords
+let userAcc = 12;
+let userHeading = null; // degrees clockwise from north (0 = north)
+let isSim = false;
+let autoSim = false;
+let simMode = false;
+let followMode = false;
+let nativeActive = false;
+let geoWatchId = null;
+
+let destB = null; // selected building
+let destEnt = null; // [x, y]
+let destEst = false; // true if entrance was estimated
+let activeRoute = null; // {pts, len, steps, snapFrom, snapTo, conn}
+let lastRoutePos = null;
+let navChk = null;
+
+let rafQueued = false;
+
+/* ===== Coordinate & Geometry Helpers ===== */
+const mLng = () => 111320 * Math.cos(S.o.la * Math.PI / 180);
+const toXY = (la, ln) => [(ln - S.o.ln) * mLng(), -(la - S.o.la) * MLAT];
+const sc = (p, v = V) => [p[0] * v.k + v.x, p[1] * v.k + v.y];
+const wp = (m, v = V) => [(m[0] - v.x) / v.k, (m[1] - v.y) / v.k];
+const rr = (a, i) => { const s = Math.sin(a * 12.9898 + i * 78.233) * 43758.5453; return s - Math.floor(s); };
+function shade(h, a) {
+  if (!h || h[0] !== '#') return h || '#888';
+  const n = parseInt(h.slice(1), 16);
+  return 'rgb(' + [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(a < 0 ? v * (1 + a) : v + (255 - v) * a)) + ')';
+}
+const FLAT = b => b.t === 'parking' || b.t === 'plaza';
+const bf = b => b.cu ? b.f : BT[b.t].f;
+const rc = r => r.cu ? r.c : RT[r.t].c;
+const tc = t => t.cu ? t.c : TC[Math.floor(rr(t.x, t.y) * 3)];
+const area = P => P.reduce((a, p, i) => { const q = P[(i + 1) % P.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
+const cen = P => [P.reduce((a, p) => a + p[0], 0) / P.length, P.reduce((a, p) => a + p[1], 0) / P.length];
+function inP(p, P) {
+  let c = 0;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+    if ((P[i][1] > p[1]) !== (P[j][1] > p[1]) && p[0] < (P[j][0] - P[i][0]) * (p[1] - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c;
+  }
+  return c;
+}
+function dseg(p, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy;
+  const t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)) : 0;
+  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+}
+const edgeD = (p, P) => Math.min(...P.map((a, i) => dseg(p, a, P[(i + 1) % P.length])));
+function rnd(p, r) {
+  if (!r) return p;
+  const o = [], n = p.length;
+  for (let i = 0; i < n; i++) {
+    const a = p[(i + n - 1) % n], b = p[i], c = p[(i + 1) % n];
+    const u = [a[0] - b[0], a[1] - b[1]], v = [c[0] - b[0], c[1] - b[1]];
+    const lu = Math.hypot(...u), lv = Math.hypot(...v), d = Math.min(r, lu / 2, lv / 2);
+    if (d < 0.05) { o.push(b); continue; }
+    const p1 = [b[0] + u[0] / lu * d, b[1] + u[1] / lu * d], p2 = [b[0] + v[0] / lv * d, b[1] + v[1] / lv * d];
+    for (let t = 0; t <= 6; t++) {
+      const s = t / 6, q = 1 - s;
+      o.push([q * q * p1[0] + 2 * q * s * b[0] + s * s * p2[0], q * q * p1[1] + 2 * q * s * b[1] + s * s * p2[1]]);
+    }
+  }
+  return o;
+}
+function anchor(P) {
+  let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
+  P.forEach(p => { a = Math.min(a, p[0]); c = Math.max(c, p[0]); b = Math.min(b, p[1]); d = Math.max(d, p[1]); });
+  let best = [(a + c) / 2, (b + d) / 2], bd = -1;
+  for (let i = 1; i < 10; i++) for (let j = 1; j < 10; j++) {
+    const p = [a + (c - a) * i / 10, b + (d - b) * j / 10];
+    if (!inP(p, P)) continue;
+    const e = edgeD(p, P);
+    if (e > bd) { bd = e; best = p; }
+  }
+  return best;
+}
+function axis(P) {
+  let L = 0, d = [1, 0];
+  P.forEach((a, i) => {
+    const b = P[(i + 1) % P.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (l > L) { L = l; d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; }
+  });
+  return d;
+}
+
+/* ===== Entrance & Normalization ===== */
+function enSet(b, w) {
+  const n = b.pts.length; let best = null;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n, k = (i + 2) % n, p0 = b.pts[i], p1 = b.pts[j], p2 = b.pts[k];
+    const c = (p1[0] - p0[0]) * (p2[1] - p0[1]) - (p1[1] - p0[1]) * (p2[0] - p0[0]);
+    if (!best || Math.abs(c) > Math.abs(best.c)) best = {i, j, k, c};
+  }
+  if (!best || Math.abs(best.c) < 1e-6) { b.en = null; return; }
+  const p0 = b.pts[best.i], p1 = b.pts[best.j], p2 = b.pts[best.k];
+  const dx = w[0] - p0[0], dy = w[1] - p0[1], u = [p1[0] - p0[0], p1[1] - p0[1]], v = [p2[0] - p0[0], p2[1] - p0[1]];
+  b.en = {t:[best.i, best.j, best.k], a:(dx * v[1] - dy * v[0]) / best.c, b:(u[0] * dy - u[1] * dx) / best.c};
+}
+function enW(b) {
+  const e = b.en;
+  if (Array.isArray(e)) return e;
+  if (!e || !e.t) return b.entrance ? toXY(b.entrance.lat, b.entrance.lng) : null;
+  const n = b.pts.length;
+  if (e.t.some(i => i >= n)) return null;
+  const p0 = b.pts[e.t[0]], p1 = b.pts[e.t[1]], p2 = b.pts[e.t[2]];
+  return [p0[0] + e.a * (p1[0] - p0[0]) + e.b * (p2[0] - p0[0]), p0[1] + e.a * (p1[1] - p0[1]) + e.b * (p2[1] - p0[1])];
+}
+function nB(b) {
+  b.pts = b.pts || (b.vertices ? b.vertices.map(v => toXY(v[0], v[1])) : []);
+  if (Array.isArray(b.en)) enSet(b, b.en);
+  else if (!b.en || !b.en.t) {
+    if (b.entrance && typeof b.entrance.lat === 'number') enSet(b, toXY(b.entrance.lat, b.entrance.lng));
+    else b.en = null;
+  }
+  b.n = b.n || '';
+  b.t = BT[b.t] ? b.t : 'academic';
+  b.cu = !!b.cu;
+  b.h = b.h ?? BT[b.t].h;
+  b.r = b.r || 0;
+  b.f = b.f || BT[b.t].f;
+  b._rpts = rnd(b.pts, b.r);
+  if (b._rpts.length) {
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const p of b._rpts) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
+    b._box = [x0, y0, x1, y1];
+    b._areaW = Math.abs(area(b._rpts));
+    b._a = anchor(b._rpts);
+    b._ax = axis(b._rpts);
+    b._maxY = y1;
+  } else {
+    b._box = [0, 0, 0, 0]; b._areaW = 0; b._a = [0, 0]; b._ax = [1, 0]; b._maxY = 0;
+  }
+  return b;
+}
+function nR(r) {
+  r.pts = r.pts || (r.vertices ? r.vertices.map(v => toXY(v[0], v[1])) : []);
+  r.w = r.w || 5;
+  r.t = RT[r.t] ? r.t : 'sec';
+  r.cu = !!r.cu;
+  r.c = r.c || RT[r.t].c;
+  return r;
+}
+function nT(t) {
+  if (t.x === undefined && typeof t.lat === 'number') [t.x, t.y] = toXY(t.lat, t.lng);
+  t.s = t.s || 4;
+  t.cu = !!t.cu;
+  t.c = t.c || TC[0];
+  return t;
+}
+
+/* ===== NAV CORE (ported from editor) ===== */
+function buildNav(R) {
+  const TOL = 1.5, LINK = 12, segs = [];   // hand-drawn path ends often stop 3-12 m short of the next path
+  R.forEach((r, ri) => {
+    if (!NAV_WALK.includes(r.t) || !r.pts || r.pts.length < 2) return;
+    for (let i = 1; i < r.pts.length; i++) {
+      segs.push({a:r.pts[i-1], b:r.pts[i], ri, cuts:[], ends:[i === 1 ? r.pts[0] : null, i === r.pts.length - 1 ? r.pts[r.pts.length - 1] : null]});
+    }
+  });
+  const links = [];
+  const inter = (p, q, r, s) => {
+    const d1 = [q[0]-p[0], q[1]-p[1]], d2 = [s[0]-r[0], s[1]-r[1]], den = d1[0]*d2[1] - d1[1]*d2[0];
+    if (Math.abs(den) < 1e-9) return null;
+    const t = ((r[0]-p[0])*d2[1] - (r[1]-p[1])*d2[0]) / den;
+    const u = ((r[0]-p[0])*d1[1] - (r[1]-p[1])*d1[0]) / den;
+    return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? [t, u] : null;
+  };
+  const proj = (p, a, b) => {
+    const dx = b[0]-a[0], dy = b[1]-a[1], l = dx*dx + dy*dy;
+    const t = l ? Math.max(0, Math.min(1, ((p[0]-a[0])*dx + (p[1]-a[1])*dy) / l)) : 0;
+    const q = [a[0] + dx*t, a[1] + dy*t];
+    return {t, q, d:Math.hypot(p[0]-q[0], p[1]-q[1])};
+  };
+  for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
+    if (segs[i].ri === segs[j].ri) continue;
+    const x = inter(segs[i].a, segs[i].b, segs[j].a, segs[j].b);
+    if (x) { segs[i].cuts.push(x[0]); segs[j].cuts.push(x[1]); }
+  }
+  segs.forEach(s => s.ends.forEach(e => {
+    if (!e) return;
+    let best = null;
+    segs.forEach((o, j) => {
+      if (o.ri === s.ri) return;
+      const p = proj(e, o.a, o.b);
+      if (p.d <= LINK && (!best || p.d < best.p.d) && (p.d <= 3 || (connPenalty(e, p.q, null) === 0 && !(S.B || []).some(bd => ['academic','admin','facility','landmark','canteen','cafeteria'].includes(bd.t) && inP(e, bd.pts))))) best = {j, p};   // gaps > 3 m are bridged only if they don't cut through a building/wall
+    });
+    if (best) { segs[best.j].cuts.push(best.p.t); links.push([e, best.p.q]); }
+  }));
+  const nodes = [], adj = [], grid = new Map(), key = (x, y) => Math.floor(x / TOL) + ',' + Math.floor(y / TOL);
+  const node = p => {
+    const cx = Math.floor(p[0] / TOL), cy = Math.floor(p[1] / TOL);
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+      const L = grid.get((cx + dx) + ',' + (cy + dy));
+      if (L) for (const i of L) if (Math.hypot(nodes[i][0] - p[0], nodes[i][1] - p[1]) <= TOL) return i;
+    }
+    const i = nodes.length; nodes.push([p[0], p[1]]); adj.push([]);
+    const k = key(p[0], p[1]); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(i);
+    return i;
+  };
+  const edges = [], seen = new Set(), link = (u, v) => {
+    if (u === v) return;
+    const k = u < v ? u + '_' + v : v + '_' + u;
+    if (seen.has(k)) return; seen.add(k);
+    const w = Math.hypot(nodes[u][0] - nodes[v][0], nodes[u][1] - nodes[v][1]);
+    adj[u].push({to:v, w}); adj[v].push({to:u, w}); edges.push([u, v]);
+  };
+  segs.forEach(s => {
+    const ts = [0, ...s.cuts.sort((a, b) => a - b), 1];
+    let prev = null;
+    ts.forEach(t => {
+      const p = [s.a[0] + (s.b[0] - s.a[0]) * t, s.a[1] + (s.b[1] - s.a[1]) * t];
+      const n = node(p);
+      if (prev !== null) link(prev, n);
+      prev = n;
+    });
+  });
+  links.forEach(l => link(node(l[0]), node(l[1])));
+  const comp = new Array(nodes.length).fill(-1), size = [];
+  let nc = 0;
+  for (let i = 0; i < nodes.length; i++) {
+    if (comp[i] >= 0) continue;
+    let c = 0; const st = [i]; comp[i] = nc;
+    while (st.length) {
+      const u = st.pop(); c++;
+      adj[u].forEach(e => { if (comp[e.to] < 0) { comp[e.to] = nc; st.push(e.to); } });
+    }
+    size.push(c); nc++;
+  }
+  return {nodes, adj, edges, comp, size, nc};
+}
+
+function navSnap(G, p) {
+  let best = null;
+  for (const e of G.edges) {
+    const a = G.nodes[e[0]], b = G.nodes[e[1]], dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy;
+    const t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)) : 0;
+    const q = [a[0] + dx * t, a[1] + dy * t], d = Math.hypot(p[0] - q[0], p[1] - q[1]);
+    if (!best || d < best.d) best = {e, q, d};
+  }
+  return best;
+}
+
+function navRoute(G, from, to) {
+  const s = navSnap(G, from), t = navSnap(G, to);
+  if (!s || !t) return null;
+  const n = G.nodes.length, S_IDX = n, T_IDX = n + 1, P = [...G.nodes, s.q, t.q], extra = [[], []];
+  const D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  s.e.forEach(u => extra[0].push({to:u, w:D(s.q, G.nodes[u])}));
+  t.e.forEach(u => extra[1].push({to:u, w:D(t.q, G.nodes[u])}));
+  if (s.e[0] === t.e[0] && s.e[1] === t.e[1]) extra[0].push({to:T_IDX, w:D(s.q, t.q)});
+  const nb = u => u === S_IDX ? extra[0] : u === T_IDX ? extra[1] :
+    G.adj[u].concat(u === s.e[0] || u === s.e[1] ? [{to:S_IDX, w:D(P[u], s.q)}] : [], u === t.e[0] || u === t.e[1] ? [{to:T_IDX, w:D(P[u], t.q)}] : []);
+  const dist = new Array(n + 2).fill(Infinity), prev = new Array(n + 2).fill(-1), done = new Array(n + 2).fill(false);
+  dist[S_IDX] = 0;
+  const H = [[0, S_IDX]];
+  const push = x => { H.push(x); let i = H.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (H[p][0] <= H[i][0]) break; [H[p], H[i]] = [H[i], H[p]]; i = p; } };
+  const pop = () => {
+    const top = H[0], last = H.pop();
+    if (H.length) {
+      H[0] = last; let i = 0;
+      for (;;) {
+        let l = 2 * i + 1, r = l + 1, m = i;
+        if (l < H.length && H[l][0] < H[m][0]) m = l;
+        if (r < H.length && H[r][0] < H[m][0]) m = r;
+        if (m === i) break;
+        [H[m], H[i]] = [H[i], H[m]]; i = m;
+      }
+    }
+    return top;
+  };
+  while (H.length) {
+    const [d, u] = pop();
+    if (done[u]) continue; done[u] = true;
+    if (u === T_IDX) break;
+    for (const e of nb(u)) {
+      const nd = d + e.w;
+      if (nd < dist[e.to]) { dist[e.to] = nd; prev[e.to] = u; push([nd, e.to]); }
+    }
+  }
+  if (!isFinite(dist[T_IDX])) return {ok:false, snapFrom:s, snapTo:t};
+  const idx = []; for (let u = T_IDX; u !== -1; u = prev[u]) idx.push(u); idx.reverse();
+  const pts = idx.map(i => P[i]);
+  return {ok:true, pts, len:dist[T_IDX], snapFrom:s, snapTo:t, conn:[D(from, s.q), D(to, t.q)]};
+}
+
+function navSteps(pts, destName, totalLen) {
+  const out = [];
+  if (pts.length < 2) { out.push('Arrive at ' + (destName || 'your destination')); return out; }
+  const brg = (a, b) => ((Math.atan2(b[0] - a[0], -(b[1] - a[1])) * 180 / Math.PI) + 360) % 360;
+  const names = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+  const segs = [];
+  for (let i = 1; i < pts.length; i++) {
+    const l = Math.hypot(pts[i][0] - pts[i-1][0], pts[i][1] - pts[i-1][1]);
+    if (l < 0.01) continue;
+    segs.push({b:brg(pts[i-1], pts[i]), l});
+  }
+  const merged = [];
+  segs.forEach(s => {
+    const m = merged[merged.length - 1];
+    if (m) {
+      let d = ((s.b - m.b + 540) % 360) - 180;
+      if (Math.abs(d) < 25) { m.l += s.l; return; }
+      merged.push({b:s.b, l:s.l, turn:d});
+    } else merged.push({b:s.b, l:s.l, turn:null});
+  });
+  if (!merged.length) { out.push('Arrive at ' + (destName || 'your destination')); return out; }
+  // Largest-remainder rounding so step distances sum to Math.round(totalLen)
+  const target = Math.round(totalLen);
+  const ints = merged.map(m => Math.floor(m.l));
+  let rem = target - ints.reduce((a, b) => a + b, 0);
+  const order = merged.map((m, i) => ({i, frac:m.l - ints[i]})).sort((a, b) => b.frac - a.frac);
+  for (let k = 0; k < order.length && rem > 0; k++) { ints[order[k].i]++; rem--; }
+  merged.forEach((m, i) => {
+    const d = ints[i];
+    if (d <= 0 && merged.length > 1) return;
+    if (i === 0) out.push('Head ' + names[Math.round(m.b / 45) % 8] + ' for ' + d + ' m');
+    else {
+      const a = Math.abs(m.turn), w = a > 120 ? 'Make a sharp ' : a > 60 ? 'Turn ' : 'Bear ';
+      const side = m.turn > 0 ? 'right' : 'left';
+      out.push(w + side + ', then walk ' + d + ' m');
+    }
+  });
+  out.push('Arrive at ' + (destName || 'your destination'));
+  return out;
+}
+
+/* ===== Static Map Drawing (exact port from editor) ===== */
+let RV = V, RW = W, RH = H;
+const rsc = p => [p[0] * RV.k + RV.x, p[1] * RV.k + RV.y];
+
+function path(P, dy = 0, close = 1) {
+  g.beginPath();
+  P.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0], p[1] + dy));
+  if (close) g.closePath();
+}
+function shadowFill(P, dx, dy, blur, a) {
+  g.beginPath();
+  for (let i = 0; i < P.length; i++) g[i ? 'lineTo' : 'moveTo'](P[i][0] + dx, P[i][1] + dy);
+  g.closePath();
+  g.fillStyle = 'rgba(15,23,42,' + (a * 0.72).toFixed(2) + ')';
+  g.fill();
+}
+function WIN(b, a, dx, dy, l, i, Hh) {
+  if (b.wn === false || Hh < 7 || l < 16 || RV.k < 1.8) return;
+  const gc = b.wc || '#8fcdf0', n = Math.floor(l / Math.max(8, RV.k * 2.4)), v0 = Hh * .3, v1 = Hh * .8;
+  for (let j = 0; j < n; j++) {
+    const t0 = (j + .2) / n, t1 = (j + .8) / n;
+    const X0 = a[0] + dx * t0, Y0 = a[1] + dy * t0, X1 = a[0] + dx * t1, Y1 = a[1] + dy * t1;
+    const lit = S.night && b.lt !== false && rr(i * 7 + j, l) > .3;
+    g.beginPath(); g.moveTo(X0, Y0 - v0); g.lineTo(X1, Y1 - v0); g.lineTo(X1, Y1 - v1); g.lineTo(X0, Y0 - v1); g.closePath();
+    g.fillStyle = lit ? '#ffd978' : shade(gc, -.08); g.fill();
+    if (lit) lg.push([(X0 + X1) / 2, (Y0 + Y1) / 2 - (v0 + v1) / 2, Hh * .9]);
+    else {
+      g.beginPath(); g.moveTo(X0, Y0 - v1); g.lineTo(X1, Y1 - v1); g.lineTo(X0, Y0 - v0); g.closePath();
+      g.fillStyle = 'rgba(255,255,255,.4)'; g.fill();
+    }
+  }
+}
+function anc(b, Hh) {
+  const q = rsc(b._a);
+  return [q[0], q[1] - Hh];
+}
+function visBox(bx) {
+  return bx[2] * RV.k + RV.x > -80 && bx[0] * RV.k + RV.x < RW + 80 && bx[3] * RV.k + RV.y > -80 && bx[1] * RV.k + RV.y < RH + 120;
+}
+function vis(P) {
+  let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
+  for (const p of P) { a = Math.min(a, p[0]); c = Math.max(c, p[0]); b = Math.min(b, p[1]); d = Math.max(d, p[1]); }
+  return c * RV.k + RV.x > -80 && a * RV.k + RV.x < RW + 80 && d * RV.k + RV.y > -80 && b * RV.k + RV.y < RH + 120;
+}
+function drawB(b, lab) {
+  const T = BT[b.t], P = b._rpts.map(rsc);
+  const Hh = FLAT(b) ? 0 : Math.max(2, Math.min(b.h * RV.k * .5, 26));
+  const col = bf(b), wall = b.wl || (b.cu ? shade(col, -.28) : T.w);
+  const A = area(P), ro = P.map(p => [p[0], p[1] - Hh]);
+  if (Hh > 0) shadowFill(P, Hh * .8, Hh * .55, Hh * .8 + 3, .32);
+  else { g.save(); path(P); g.fillStyle = 'rgba(15,23,42,.08)'; g.fill(); g.restore(); }
+  if (Hh > 0 && !T.op) P.forEach((a, i) => {
+    const c = P[(i + 1) % P.length], dx = c[0] - a[0], dy = c[1] - a[1], l = Math.hypot(dx, dy) || 1;
+    const nx = A > 0 ? dy : -dy, ny = A > 0 ? -dx : dx;
+    if (ny <= 0) return;
+    g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(c[0], c[1]); g.lineTo(c[0], c[1] - Hh); g.lineTo(a[0], a[1] - Hh); g.closePath();
+    g.fillStyle = shade(wall, -nx / l * .16); g.fill();
+    g.strokeStyle = g.fillStyle; g.lineWidth = .8; g.stroke();
+    WIN(b, a, dx, dy, l, i, Hh);
+  });
+  if (T.op) {
+    path(P); g.fillStyle = T.fl; g.fill(); g.strokeStyle = shade(T.fl, -.25); g.lineWidth = 1; g.stroke();
+    if (b.t === 'rest') {
+      const an0 = anchor(P), z = Math.max(2, RV.k * .9);
+      [[-1,0],[1,0],[0,-1],[0,1]].forEach(([u, v]) => {
+        const x = an0[0] + u * Math.sqrt(Math.abs(A)) * .18, y = an0[1] + v * Math.sqrt(Math.abs(A)) * .18;
+        g.fillStyle = '#8a6a3a'; g.fillRect(x - z, y - z * .45, z * 2, z * .9);
+      });
+    }
+    const pw = Math.max(1.2, Math.min(RV.k * .3, 3.2));
+    g.lineCap = 'butt'; g.strokeStyle = wall; g.lineWidth = pw;
+    P.forEach(a => {
+      const c = P[(P.indexOf(a) + 1) % P.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]);
+      const n = Math.min(60, Math.max(1, Math.round(l / Math.max(14, 4 * RV.k))));
+      for (let j = 0; j < n; j++) {
+        const t = j / n, x = a[0] + (c[0] - a[0]) * t, y = a[1] + (c[1] - a[1]) * t;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - Hh); g.stroke();
+      }
+    });
+    g.lineCap = 'round';
+  }
+  const an = anc(b, Hh), d = axis(ro), pd = [-d[1], d[0]], k = RV.k, tw = Math.max(2, Math.min(k * .9, 7));
+  path(ro); g.fillStyle = col; g.fill(); g.save(); path(ro); g.clip();
+  g.strokeStyle = b.t === 'landmark' && !b.cu ? T.t : shade(col, -.16); g.lineWidth = tw * 2; g.stroke();
+  g.strokeStyle = shade(col, .35); g.lineWidth = 1; g.stroke();
+  const ln = (a, c, w, s, da) => { g.beginPath(); g.moveTo(...a); g.lineTo(...c); g.lineWidth = w; g.strokeStyle = s; if (da) g.setLineDash(da); g.stroke(); if (da) g.setLineDash([]); }, L = Math.max(40, Math.min(400, Math.sqrt(Math.abs(A)) * 1.1));
+  if (b.t === 'academic' || b.t === 'admin' || b.t === 'canteen' || b.t === 'cafeteria') {
+    ln([an[0] - d[0] * L, an[1] - d[1] * L], [an[0] + d[0] * L, an[1] + d[1] * L], 1.4, shade(col, -.25));
+    ln([an[0] - d[0] * L, an[1] - d[1] * L + 1.5], [an[0] + d[0] * L, an[1] + d[1] * L + 1.5], 1, shade(col, .4));
+    [-.3, .3].forEach(s => {
+      const x = an[0] + d[0] * s * Math.sqrt(Math.abs(A)) * .5, y = an[1] + d[1] * s * Math.sqrt(Math.abs(A)) * .5, z = Math.max(3, k * 1.1);
+      g.fillStyle = shade(col, -.2); g.fillRect(x - z / 2, y - z / 2 + 1.5, z, z);
+      g.fillStyle = shade(col, .3); g.fillRect(x - z / 2, y - z / 2, z, z);
+    });
+  }
+  if (b.t === 'cafeteria') for (let o = -L; o < L; o += Math.max(5, k * 1.6)) ln([an[0] + pd[0] * o - d[0] * L, an[1] + pd[1] * o - d[1] * L], [an[0] + pd[0] * o + d[0] * L, an[1] + pd[1] * o + d[1] * L], Math.max(1, k * .5), 'rgba(255,255,255,.28)');
+  if (b.t === 'canteen') for (let o = -L; o < L; o += Math.max(4, k * 1.2)) ln([an[0] + pd[0] * o - d[0] * L, an[1] + pd[1] * o - d[1] * L], [an[0] + pd[0] * o + d[0] * L, an[1] + pd[1] * o + d[1] * L], 1, shade(col, -.14));
+  if (b.t === 'rest' || b.t === 'walk') {
+    const st = Math.max(3, k * (b.t === 'rest' ? .8 : 1.4));
+    for (let o = -L; o < L; o += st) ln([an[0] + pd[0] * o - d[0] * L, an[1] + pd[1] * o - d[1] * L], [an[0] + pd[0] * o + d[0] * L, an[1] + pd[1] * o + d[1] * L], 1, shade(col, -.2));
+  }
+  if (b.t === 'admin') {
+    const q = ro.map(p => [an[0] + (p[0] - an[0]) * .45, an[1] + (p[1] - an[1]) * .45]);
+    path(q); g.fillStyle = shade(col, .28); g.fill(); g.strokeStyle = shade(col, -.2); g.lineWidth = 1; g.stroke();
+  }
+  if (b.t === 'facility') for (let o = -L; o < L; o += Math.max(4, k * 1.2)) ln([an[0] + pd[0] * o - d[0] * L, an[1] + pd[1] * o - d[1] * L], [an[0] + pd[0] * o + d[0] * L, an[1] + pd[1] * o + d[1] * L], 1, shade(col, -.12));
+  if (b.t === 'landmark') {
+    const z = Math.max(4, Math.min(Math.sqrt(Math.abs(A)) * .16, 16));
+    g.beginPath(); g.arc(an[0], an[1], z, 0, 7); g.fillStyle = shade(col, .25); g.fill(); g.lineWidth = 1.5; g.strokeStyle = T.t; g.stroke();
+    g.beginPath(); g.arc(an[0] - z * .25, an[1] - z * .3, z * .4, 0, 7); g.fillStyle = 'rgba(255,255,255,.45)'; g.fill();
+  }
+  if (b.t === 'plaza') for (let o = -L; o < L; o += Math.max(10, k * 5)) {
+    ln([an[0] + d[0] * o - pd[0] * L, an[1] + d[1] * o - pd[1] * L], [an[0] + d[0] * o + pd[0] * L, an[1] + d[1] * o + pd[1] * L], 1, 'rgba(90,100,110,.3)');
+    ln([an[0] + pd[0] * o - d[0] * L, an[1] + pd[1] * o - d[1] * L], [an[0] + pd[0] * o + d[0] * L, an[1] + pd[1] * o + d[1] * L], 1, 'rgba(90,100,110,.3)');
+  }
+  if (b.t === 'parking') for (let o = -L; o < L; o += Math.max(6, k * 2.6)) ln([an[0] + d[0] * o - pd[0] * L, an[1] + d[1] * o - pd[1] * L], [an[0] + d[0] * o + pd[0] * L, an[1] + d[1] * o + pd[1] * L], 1, 'rgba(255,255,255,.75)');
+  g.restore();
+  path(ro); g.lineWidth = 1; g.strokeStyle = T.t === '#e9c46a' ? '#7a2a3b' : shade(b.cu ? col : T.t, -.1); g.stroke();
+  if (S.night && b.lt !== false && Hh > 0) ro.slice(0, 12).forEach(p => lg.push([p[0], p[1], 7]));
+  if (b.n && lab) lab.push({b, t:b.n, x:an[0], y:an[1], a:Math.abs(A), c:T.t === '#e9c46a' ? T.w : T.t});
+}
+
+function drawWalls() {
+  const L = S.R.filter(r => r.t === 'wall'); if (!L.length) return;
+  g.lineCap = g.lineJoin = 'round';
+  L.forEach(r => {
+    const P = r.pts.map(rsc), col = rc(r), Hw = Math.max(2.5, Math.min(2.4 * RV.k * .5, 10)), w = Math.max(r.w * RV.k, 2);
+    g.beginPath(); P.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0] + Hw * .8, p[1] + Hw * .55));
+    g.lineWidth = w; g.strokeStyle = 'rgba(15,23,42,.2)'; g.stroke();
+    for (let i = 0; i < P.length - 1; i++) {
+      const a = P[i], c = P[i + 1];
+      g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(c[0], c[1]); g.lineTo(c[0], c[1] - Hw); g.lineTo(a[0], a[1] - Hw); g.closePath();
+      g.fillStyle = shade(col, -.12); g.fill(); g.strokeStyle = shade(col, -.32); g.lineWidth = 1; g.stroke();
+    }
+    path(P, -Hw, 0); g.lineWidth = w; g.strokeStyle = shade(col, .28); g.stroke();
+    const pw = Math.max(3, w * 1.9), gap = Math.max(24, 5 * RV.k); let carry = 0;
+    for (let i = 0; i < P.length - 1; i++) {
+      const a = P[i], c = P[i + 1], l = Math.hypot(c[0] - a[0], c[1] - a[1]);
+      for (let t = carry ? gap - carry : 0; t <= l; t += gap) {
+        const x = a[0] + (c[0] - a[0]) * t / l, y = a[1] + (c[1] - a[1]) * t / l;
+        g.fillStyle = shade(col, -.22); g.fillRect(x - pw / 2, y - Hw - pw * .4, pw, Hw + pw * .4);
+        g.fillStyle = shade(col, .12); g.fillRect(x - pw / 2 - .5, y - Hw - pw * .8, pw + 1, pw * .7);
+      }
+      carry = (carry + l) % gap;
+    }
+  });
+}
+
+function trimLines(R) {
+  const OK = ['foot', 'conc', 'sec', 'main'], box = R.map(r => {
+    if (!OK.includes(r.t) || !r.pts || r.pts.length < 2) return null;
+    let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
+    r.pts.forEach(p => { a = Math.min(a, p[0]); c = Math.max(c, p[0]); b = Math.min(b, p[1]); d = Math.max(d, p[1]); });
+    const m = r.w / 2 + .4; return [a - m, b - m, c + m, d + m];
+  });
+  return R.map((r, i) => {
+    if (!box[i]) return null;
+    const out = []; let cur = [];
+    const inside = p => {
+      for (let j = 0; j < R.length; j++) {
+        if (j === i || !box[j]) continue;
+        const B = box[j];
+        if (p[0] < B[0] || p[0] > B[2] || p[1] < B[1] || p[1] > B[3]) continue;
+        const o = R[j], lim = o.w / 2 + .15;
+        for (let k = 1; k < o.pts.length; k++) if (dseg(p, o.pts[k - 1], o.pts[k]) < lim) return true;
+      }
+      return false;
+    };
+    for (let k = 1; k < r.pts.length; k++) {
+      const a = r.pts[k - 1], b = r.pts[k], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / .5));
+      for (let s = (k === 1 ? 0 : 1); s <= n; s++) {
+        const p = [a[0] + (b[0] - a[0]) * s / n, a[1] + (b[1] - a[1]) * s / n];
+        if (inside(p)) { if (cur.length > 1) out.push(cur); cur = []; } else cur.push(p);
+      }
+    }
+    if (cur.length > 1) out.push(cur);
+    return out;
+  });
+}
+function roadSig() {
+  let h = S.R.length;
+  for (const r of S.R) {
+    h = (h * 31 + Math.round(r.w * 10) + r.t.charCodeAt(0)) | 0;
+    for (const p of r.pts) { h = (h * 31 + Math.round(p[0] * 50)) | 0; h = (h * 31 + Math.round(p[1] * 50)) | 0; }
+  }
+  return h;
+}
+function drawRoads() {
+  g.lineCap = g.lineJoin = 'round';
+  const sg = roadSig();
+  if (sg !== RTS || RTL.length !== S.R.length) { RTS = sg; RTL = trimLines(S.R); }
+  const pa = r => path(r.pts.map(rsc), 0, 0), wd = r => Math.max(r.w * RV.k, 2);
+  const TY = ['foot', 'conc', 'sec', 'main'].map(t => [t, S.R.map((r, i) => ({r, i})).filter(x => x.r.t === t)]).filter(x => x[1].length);
+  const st = (r, w, c) => { pa(r); g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
+  const tl = (i, w, c, dash, cap) => {
+    const P = RTL[i]; if (!P || !P.length) return;
+    g.beginPath();
+    P.forEach(q => q.forEach((p, k) => { const s = rsc(p); g[k ? 'lineTo' : 'moveTo'](s[0], s[1]); }));
+    g.lineWidth = w; g.strokeStyle = c; g.lineCap = cap || 'round'; g.setLineDash(dash || []); g.stroke(); g.setLineDash([]); g.lineCap = 'round';
+  };
+  for (const [t, L] of TY) L.forEach(({r}) => {
+    const cb = Math.max(1.5, Math.min(.7 * RV.k, 4));
+    st(r, wd(r) + cb * 2, t === 'foot' ? shade(rc(r), -.25) : t === 'conc' ? '#a9aeb5' : '#d3d9e1');
+  });
+  for (const [t, L] of TY) {
+    L.forEach(({r}) => st(r, wd(r), rc(r)));
+    if (t === 'main') L.forEach(({r}) => { if (wd(r) >= 6) st(r, wd(r) * .88, 'rgba(255,255,255,.5)'); });
+    L.forEach(({r, i}) => {
+      const w = wd(r);
+      if (t === 'foot') { st(r, w * .78, shade(rc(r), .4)); tl(i, w * .78, 'rgba(120,95,60,.3)', [1, Math.max(5, RV.k * .9)]); }
+      else if (t === 'conc') tl(i, w * .94, 'rgba(80,90,100,.4)', [1.2, Math.max(10, RV.k * 3.2)], 'butt');
+      else if (w >= 6) {
+        if (t === 'main') st(r, w * .8, rc(r));
+        tl(i, Math.max(1, RV.k * .2), t === 'main' ? '#fcd34d' : 'rgba(255,255,255,.8)', [RV.k * 2.2, RV.k * 2], 'butt');
+      }
+    });
+  }
+}
+function drawT(t) {
+  const [x, y] = rsc([t.x, t.y]), r = Math.max(3, t.s * RV.k * .85), c = tc(t), i = t.x * 3 + t.y;
+  g.beginPath(); g.ellipse(x + r * .35, y + r * .45, r * .95, r * .75, 0, 0, 7); g.fillStyle = 'rgba(15,23,42,.22)'; g.fill();
+  const ci = (a, b, z, f) => { g.beginPath(); g.arc(a, b, z, 0, 7); g.fillStyle = f; g.fill(); };
+  ci(x, y, r, shade(c, -.28));
+  for (let k = 0; k < 6; k++) { const an = rr(i, k) * 6.28 + k; ci(x + Math.cos(an) * r * .55, y + Math.sin(an) * r * .55, r * .52, k % 2 ? shade(c, -.12) : c); }
+  ci(x, y, r * .7, c);
+  for (let k = 0; k < 3; k++) ci(x - r * .25 + rr(i, k + 9) * r * .3, y - r * .3 + rr(i, k + 5) * r * .25, r * .34, shade(c, .3));
+  ci(x - r * .3, y - r * .35, r * .14, shade(c, .55));
+}
+function drawEnts() {
+  S.B.forEach(b => {
+    const e = enW(b); if (!e || RV.k < 1) return;
+    const q = rsc(e), r = Math.max(5, Math.min(RV.k * 1.1, 9));
+    g.beginPath(); g.arc(q[0], q[1], r, 0, 7); g.fillStyle = '#16a34a'; g.fill();
+    g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
+    g.fillStyle = '#fff'; g.fillRect(q[0] - r * .28, q[1] - r * .5, r * .56, r);
+    g.fillStyle = '#16a34a'; g.fillRect(q[0] - r * .1, q[1] - r * .2, r * .2, r * .7);
+  });
+}
+function pill(t, x, y, c, fillCol) {
+  g.font = (fillCol ? '700 ' : '600 ') + '12px system-ui,sans-serif';
+  const w = g.measureText(t).width + 14, h = 19;
+  g.beginPath(); g.roundRect(x - w / 2, y - h / 2 + 1.5, w, h, h / 2);
+  g.fillStyle = 'rgba(15,23,42,.18)'; g.fill();
+  g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, h / 2);
+  g.fillStyle = fillCol || 'rgba(255,255,255,.92)'; g.fill();
+  if (!fillCol) { g.lineWidth = 1; g.strokeStyle = c; g.stroke(); }
+  g.fillStyle = fillCol ? '#fff' : '#1f2937';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(t, x, y + .5);
+  return [x - w / 2, y - h / 2, w, h];
+}
+function drawGrass() {
+  if (!GP) {
+    const T = 512, c = document.createElement('canvas'); c.width = c.height = T;
+    const x = c.getContext('2d'), wr = f => { for (const dx of [-T, 0, T]) for (const dy of [-T, 0, T]) f(dx, dy); };
+    x.fillStyle = '#7aa84f'; x.fillRect(0, 0, T, T);
+    for (let i = 0; i < 5; i++) {
+      const px = rr(i, 1) * T, py = rr(i, 2) * T, pr = 24 + rr(i, 3) * 40;
+      wr((dx, dy) => {
+        const gr = x.createRadialGradient(px + dx, py + dy, 0, px + dx, py + dy, pr);
+        gr.addColorStop(0, 'rgba(150,115,76,.75)'); gr.addColorStop(.6, 'rgba(150,115,76,.35)'); gr.addColorStop(1, 'rgba(150,115,76,0)');
+        x.fillStyle = gr; x.fillRect(px + dx - pr, py + dy - pr, pr * 2, pr * 2);
+      });
+    }
+    const cs = ['#5c9040', '#8bbd5e', '#6fa047', '#a3cb70', '#4e8236'];
+    x.lineCap = 'round'; x.globalAlpha = .55; x.lineWidth = 1;
+    for (let i = 0; i < 2600; i++) {
+      const px = rr(i, 11) * T, py = rr(i, 12) * T, an = -1.57 + (rr(i, 13) - .5) * .9, l = 4 + rr(i, 14) * 7;
+      x.strokeStyle = cs[Math.floor(rr(i, 15) * 5)];
+      wr((dx, dy) => { x.beginPath(); x.moveTo(px + dx, py + dy); x.lineTo(px + dx + Math.cos(an) * l, py + dy + Math.sin(an) * l); x.stroke(); });
+    }
+    GP = g.createPattern(c, 'repeat');
+  }
+  GP.setTransform(new DOMMatrix().translate(RV.x, RV.y).scale(Math.max(.6, Math.min(RV.k / 3, 1.8))));
+  g.fillStyle = GP; g.fillRect(0, 0, RW, RH);
+}
+
+/* ===== Live GPU/2D Vector Layer (Zero-Delay Zoom & Pan) ===== */
+let sortedItems = [];
+function rebuildItemOrder() {
+  sortedItems = [
+    ...S.B.map(o => ({o, y:o._maxY, b:1})),
+    ...S.T.map(o => ({o, y:o.y + o.s * .3, box:[o.x - 8, o.y - 8, o.x + 8, o.y + 8]}))
+  ].sort((a, b) => (a.o.z || 0) - (b.o.z || 0) || a.y - b.y);
+}
+function drawStaticLive() {
+  lg = [];
+  g.fillStyle = S.bg; g.fillRect(0, 0, W, H);
+  if (S.gt !== 'plain') drawGrass();
+  const dark = S.gt === 'plain' && parseInt(S.bg.slice(1, 3), 16) < 90;
+  if (S.grid) {
+    let st = 10; while (st * RV.k < 14) st *= 5;
+    const x0 = Math.floor(-RV.x / RV.k / st) * st, y0 = Math.floor(-RV.y / RV.k / st) * st;
+    g.lineWidth = 1;
+    for (let x = x0; x * RV.k + RV.x < W; x += st) {
+      g.strokeStyle = Math.round(x / st) % 5 ? (dark ? 'rgba(255,255,255,.05)' : 'rgba(40,60,40,.07)') : (dark ? 'rgba(255,255,255,.1)' : 'rgba(40,60,40,.14)');
+      g.beginPath(); g.moveTo(Math.round(x * RV.k + RV.x) + .5, 0); g.lineTo(Math.round(x * RV.k + RV.x) + .5, H); g.stroke();
+    }
+    for (let y = y0; y * RV.k + RV.y < H; y += st) {
+      g.strokeStyle = Math.round(y / st) % 5 ? (dark ? 'rgba(255,255,255,.05)' : 'rgba(40,60,40,.07)') : (dark ? 'rgba(255,255,255,.1)' : 'rgba(40,60,40,.14)');
+      g.beginPath(); g.moveTo(0, Math.round(y * RV.k + RV.y) + .5); g.lineTo(W, Math.round(y * RV.k + RV.y) + .5); g.stroke();
+    }
+  }
+  drawRoads();
+  drawWalls();
+  const lab = [];
+  for (let i = 0; i < sortedItems.length; i++) {
+    const it = sortedItems[i];
+    if (it.b) { if (visBox(it.o._box)) drawB(it.o, lab); }
+    else { if (visBox(it.box)) drawT(it.o); }
+  }
+  if (S.night) {
+    g.fillStyle = 'rgba(10,18,46,.42)'; g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = 'lighter';
+    lg.forEach(l => {
+      const gr = g.createRadialGradient(l[0], l[1], 0, l[0], l[1], l[2]);
+      gr.addColorStop(0, 'rgba(255,200,90,.55)'); gr.addColorStop(1, 'rgba(255,200,90,0)');
+      g.fillStyle = gr; g.fillRect(l[0] - l[2], l[1] - l[2], l[2] * 2, l[2] * 2);
+    });
+    g.globalCompositeOperation = 'source-over';
+  }
+  const placed = [];
+  lab.sort((a, b) => b.a - a.a).forEach(l => {
+    if (l.a < 900 && RV.k < 2.5) return;
+    if (l.a < 300 && RV.k < 1.2) return;
+    g.font = '600 12px system-ui,sans-serif';
+    const w = g.measureText(l.t).width + 14;
+    if (l.a < w * 14 * .5 && l.a < 2500) return;
+    const r = [l.x - w / 2, l.y - 9.5, w, 19];
+    if (placed.some(q => r[0] < q[0] + q[2] && r[0] + r[2] > q[0] && r[1] < q[1] + q[3] && r[1] + r[3] > q[1])) return;
+    placed.push(pill(l.t, l.x, l.y, l.c));
+  });
+  drawEnts();
+}
+
+/* ===== Dynamic Layer & Main Render ===== */
+function drawPin(p) {
+  const q = sc(p);
+  g.fillStyle = 'rgba(15,23,42,.24)';
+  g.beginPath(); g.ellipse(q[0], q[1] + 1, 6, 2.5, 0, 0, 7); g.fill();
+  g.fillStyle = '#ef4444';
+  g.beginPath(); g.arc(q[0], q[1] - 18, 9, 0, 7); g.fill();
+  g.beginPath(); g.moveTo(q[0] - 7, q[1] - 13); g.lineTo(q[0], q[1]); g.lineTo(q[0] + 7, q[1] - 13); g.fill();
+  g.beginPath(); g.arc(q[0], q[1] - 18, 3.5, 0, 7); g.fillStyle = '#fff'; g.fill();
+}
+
+function drawUserArrow() {
+  if (!userPos) return;
+  const q = sc(userPos);
+  const accR = Math.max(12, Math.min(userAcc * V.k, 90));
+  const color = isSim ? '#f97316' : '#ef4444';
+  const fillSoft = isSim ? 'rgba(249,115,22,.16)' : 'rgba(239,68,68,.16)';
+  const strokeSoft = isSim ? 'rgba(249,115,22,.35)' : 'rgba(239,68,68,.35)';
+  g.beginPath(); g.arc(q[0], q[1], accR, 0, 7);
+  g.fillStyle = fillSoft; g.fill();
+  g.lineWidth = 1.2; g.strokeStyle = strokeSoft; g.stroke();
+
+  const rad = ((userHeading ?? 0) * Math.PI) / 180;
+  g.save();
+  g.translate(q[0], q[1]);
+  g.rotate(rad);
+  
+  g.beginPath();
+  g.moveTo(0, -14);
+  g.lineTo(10, 10);
+  g.lineTo(0, 5);
+  g.lineTo(-10, 10);
+  g.closePath();
+  g.fillStyle = color; g.fill();
+  g.lineWidth = 2.2; g.strokeStyle = '#fff'; g.stroke();
+  g.restore();
+}
+
+/* ===== Smarter routing: try several nearby road snaps, penalise connectors that cut through buildings/walls ===== */
+function snapN(Gr, p, n) {
+  const L = [];
+  for (const e of Gr.edges) {
+    const a = Gr.nodes[e[0]], b = Gr.nodes[e[1]], dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy;
+    const t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)) : 0, q = [a[0] + dx * t, a[1] + dy * t];
+    L.push({e, q, d: Math.hypot(p[0] - q[0], p[1] - q[1])});
+  }
+  L.sort((x, y) => x.d - y.d);
+  const out = [];
+  for (const c of L) {
+    if (c.d > L[0].d + 60) break;
+    if (out.every(o => Math.hypot(o.q[0] - c.q[0], o.q[1] - c.q[1]) > 6)) { out.push(c); if (out.length >= n) break; }
+  }
+  return out;
+}
+function segX(a, b, c, d) {
+  const d1x = b[0] - a[0], d1y = b[1] - a[1], d2x = d[0] - c[0], d2y = d[1] - c[1], den = d1x * d2y - d1y * d2x;
+  if (Math.abs(den) < 1e-9) return false;
+  const t = ((c[0] - a[0]) * d2y - (c[1] - a[1]) * d2x) / den, u = ((c[0] - a[0]) * d1y - (c[1] - a[1]) * d1x) / den;
+  return t > 0 && t < 1 && u > 0 && u < 1;
+}
+function connPenalty(a, b, skip) {
+  if (Math.hypot(a[0] - b[0], a[1] - b[1]) < .5) return 0;
+  let n = 0;
+  for (const bd of S.B) {
+    if (bd === skip || !['academic', 'admin', 'facility', 'landmark', 'canteen', 'cafeteria'].includes(bd.t)) continue;
+    if (inP(a, bd.pts) || inP(b, bd.pts)) continue;
+    for (let i = 0; i < bd.pts.length; i++) if (segX(a, b, bd.pts[i], bd.pts[(i + 1) % bd.pts.length])) n++;
+  }
+  for (const r of S.R) {
+    if (r.t !== 'wall') continue;
+    for (let i = 1; i < r.pts.length; i++) if (segX(a, b, r.pts[i - 1], r.pts[i])) n++;
+  }
+  return n * 60;
+}
+/* Walk around the OUTSIDE of a building (shorter way) from point q to its entrance e, instead of cutting through it. */
+function perimPath(poly, q, e, off) {
+  const n = poly.length; if (n < 3) return null;
+  let A = 0; for (let i = 0; i < n; i++) { const a = poly[i], b = poly[(i + 1) % n]; A += a[0] * b[1] - b[0] * a[1]; }
+  const sg = A > 0 ? 1 : -1;
+  const nrm = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [sg * dy / l, -sg * dx / l]; };
+  const proj = p => {
+    let best = null;
+    for (let i = 0; i < n; i++) {
+      const a = poly[i], b = poly[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy;
+      const t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)) : 0, x = [a[0] + dx * t, a[1] + dy * t], d = Math.hypot(p[0] - x[0], p[1] - x[1]);
+      if (!best || d < best.d) best = {i, t, x, d};
+    }
+    return best;
+  };
+  const P = proj(q), E = proj(e);
+  const vn = poly.map((v, i) => { const a = nrm(poly[(i - 1 + n) % n], v), b = nrm(v, poly[(i + 1) % n]), x = a[0] + b[0], y = a[1] + b[1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; });
+  const out = (pt, nv) => { let r = [pt[0] + nv[0] * off, pt[1] + nv[1] * off]; if (inP(r, poly)) r = [pt[0] - nv[0] * off, pt[1] - nv[1] * off]; return r; };
+  const walk = dir => {
+    const pts = [out(P.x, nrm(poly[P.i], poly[(P.i + 1) % n]))];
+    if (P.i !== E.i) {
+      let idx = dir > 0 ? (P.i + 1) % n : P.i, g2 = 0;
+      const stop = dir > 0 ? E.i : (E.i + 1) % n;
+      while (g2++ < n) { pts.push(out(poly[idx], vn[idx])); if (idx === stop) break; idx = (idx + dir + n) % n; }
+    }
+    pts.push(out(E.x, nrm(poly[E.i], poly[(E.i + 1) % n])));
+    return pts;
+  };
+  const L = a => a.reduce((m, p, i) => i ? m + Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) : 0, 0);
+  const f = walk(1), b = walk(-1), best = L(f) <= L(b) ? f : b;
+  return [...best, e];
+}
+function crossesBuilding(a, b, bd) {
+  if (!bd) return false;
+  for (let k = 1; k <= 11; k++) { const t = k / 12; if (inP([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], bd.pts)) return true; }
+  return false;
+}
+const OFFROAD_START = 2, OFFROAD_END = 6;   // cost multipliers for metres walked off the roads
+function smartRoute(Gr, from, to, destBld) {
+  const SS = snapN(Gr, from, 3), TT = snapN(Gr, to, 6);
+  if (!SS.length || !TT.length) return null;
+  let best = null, last = null;
+  SS.forEach(s => s.pen = connPenalty(from, s.q, null));
+  TT.forEach(t => {
+    t.tail = crossesBuilding(t.q, to, destBld) ? perimPath(destBld.pts, t.q, to, 1.8) : null;
+    t.off = t.tail ? t.tail.reduce((m, p, i) => m + Math.hypot(p[0] - (i ? t.tail[i - 1] : t.q)[0], p[1] - (i ? t.tail[i - 1] : t.q)[1]), 0) : t.d;
+    t.cost = t.off;   // real walking metres off the road
+    t.pen2 = t.tail ? 0 : connPenalty(t.q, to, destBld);
+  });
+  for (const s of SS) for (const t of TT) {
+    const r = navRoute(Gr, s.q, t.q);
+    if (!r || !r.ok) { last = r; continue; }
+    // Walking off-road (grass, maybe overgrown or littered) is "expensive": it is only used where there is no road,
+    // so the route prefers the road that reaches closest to the entrance even if that road is longer.
+    const cost = s.d * OFFROAD_START + s.pen + r.len + t.off * OFFROAD_END + t.pen2;
+    if (!best || cost < best.cost) best = {cost, r, s, t};
+  }
+  if (!best) return last || {ok: false, snapFrom: SS[0], snapTo: TT[0]};
+  const {r, s, t} = best;
+  if (t.tail) {   // entrance is on the far side of the building: walk around it
+    const pts = [...r.pts, ...t.tail];
+    return {ok: true, pts, len: r.len + t.cost, snapFrom: {q: s.q, d: s.d, e: s.e}, snapTo: {q: to, d: 0, e: t.e}, conn: [s.d, 0]};
+  }
+  return {ok: true, pts: r.pts, len: r.len, snapFrom: {q: s.q, d: s.d, e: s.e}, snapTo: {q: t.q, d: t.d, e: t.e}, conn: [s.d, t.d]};
+}
+
+/* ===== Off-screen "you are here" pointer (works off-road / outside the map) ===== */
+function drawUserEdge() {
+  if (!userPos) return;
+  const q = sc(userPos), x0 = 30, x1 = W - 84, y0 = 110, y1 = H - 130;
+  if (q[0] >= x0 && q[0] <= x1 && q[1] >= y0 && q[1] <= y1) return;
+  const cx = W / 2, cy = (y0 + y1) / 2, dx = q[0] - cx, dy = q[1] - cy;
+  const s = Math.min(dx ? (dx > 0 ? (x1 - cx) / dx : (x0 - cx) / dx) : 1e9, dy ? (dy > 0 ? (y1 - cy) / dy : (y0 - cy) / dy) : 1e9);
+  const px = cx + dx * s, py = cy + dy * s, ang = Math.atan2(dy, dx), col = isSim ? '#f97316' : '#ef4444';
+  const c = wp([cx, cy]), dist = Math.round(Math.hypot(userPos[0] - c[0], userPos[1] - c[1]));
+  g.save(); g.translate(px, py);
+  
+  g.beginPath(); g.arc(0, 0, 18, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.stroke();
+  g.rotate(ang); g.beginPath(); g.moveTo(9, 0); g.lineTo(-5, -7); g.lineTo(-5, 7); g.closePath(); g.fillStyle = '#fff'; g.fill();
+  g.restore();
+  const t = 'You · ' + dist + ' m'; g.font = '600 12px system-ui,sans-serif';
+  const w = g.measureText(t).width + 14, lx = Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, px - Math.cos(ang) * 40)), ly = py - Math.sin(ang) * 40;
+  g.beginPath(); g.roundRect(lx - w / 2, ly - 10, w, 20, 10); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 1; g.strokeStyle = col; g.stroke();
+  g.fillStyle = '#1f2937'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, lx, ly + .5);
+}
+
+/* ===== View limits: can't zoom out too far or drag the map out of sight ===== */
+function zmin() {
+  if (!bounds) return ZMIN;
+  const w = Math.max(bounds.maxX - bounds.minX, 10), h = Math.max(bounds.maxY - bounds.minY, 10);
+  return Math.max(ZMIN, 0.7 * Math.min(W / w, H / h));   // max zoom-out: map is still ~80% of the "Fit" size
+}
+function clampView() {
+  if (!bounds || !W || !H) return;
+  const zm = zmin();
+  if (V.k < zm) { const f = zm / V.k; V.x = W / 2 - (W / 2 - V.x) * f; V.y = H / 2 - (H / 2 - V.y) * f; V.k = zm; }
+  if (followMode && userPos) return;   // following you: the view may leave the map so you're never lost
+  // The centre of the screen must always stay inside the map area, so the map is never lost.
+  const cx = (W / 2 - V.x) / V.k, cy = (H / 2 - V.y) / V.k;
+  const nx = Math.max(bounds.minX, Math.min(bounds.maxX, cx)), ny = Math.max(bounds.minY, Math.min(bounds.maxY, cy));
+  V.x = W / 2 - nx * V.k; V.y = H / 2 - ny * V.k;
+}
+let vigCv = null, vigKey = '';
+function drawVignette() {
+  const key = W + 'x' + H + 'x' + dpr;
+  if (vigKey !== key) {
+    vigKey = key; vigCv = document.createElement('canvas');
+    vigCv.width = Math.round(W * dpr); vigCv.height = Math.round(H * dpr);
+    const c = vigCv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const rg = c.createRadialGradient(W / 2, H / 2, H * .2, W / 2, H / 2, Math.max(W, H) * .75);
+    rg.addColorStop(0, 'rgba(255,255,255,.12)'); rg.addColorStop(1, 'rgba(0,0,0,.08)');
+    c.fillStyle = rg; c.fillRect(0, 0, W, H);
+  }
+  g.drawImage(vigCv, 0, 0, W, H);
+}
+function render() {
+  rafQueued = false;
+  clampView();
+  RV = V; RW = W; RH = H; g = mctx;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawStaticLive();
+  drawVignette();
+
+  // Network check overlay
+  if (navChk) {
+    const NG = navChk.G;
+    g.lineCap = 'round';
+    NG.edges.forEach(e => {
+      const a = sc(NG.nodes[e[0]]), b = sc(NG.nodes[e[1]]);
+      g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]);
+      g.lineWidth = 3.5; g.strokeStyle = NG.comp[e[0]] === navChk.main ? 'rgba(16,185,129,.88)' : 'rgba(239,68,68,.92)'; g.stroke();
+    });
+    navChk.bad.forEach(p => {
+      const q = sc(p);
+      g.beginPath(); g.arc(q[0], q[1], 11, 0, 7); g.lineWidth = 3; g.strokeStyle = '#ef4444'; g.stroke();
+    });
+  }
+
+  // Destination highlight
+  if (destB) {
+    const T = BT[destB.t], Hh = FLAT(destB) ? 0 : Math.max(2, Math.min(destB.h * V.k * .5, 26));
+    const Q = destB._rpts.map(p => { const q = sc(p); return [q[0], q[1] - Hh]; });
+    g.lineJoin = 'round';
+    path(Q); g.lineWidth = 6; g.strokeStyle = 'rgba(255,255,255,.92)'; g.stroke();
+    g.lineWidth = 3; g.strokeStyle = '#2563eb'; g.stroke();
+  }
+
+  // Route polyline & dashed connectors
+  if (activeRoute && activeRoute.ok && activeRoute.pts.length) {
+    g.lineCap = g.lineJoin = 'round';
+    if (userPos && activeRoute.snapFrom) {
+      const a = sc(userPos), b = sc(activeRoute.snapFrom.q);
+      g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]);
+      g.lineWidth = 3.5; g.strokeStyle = '#2563eb'; g.setLineDash([6, 6]); g.stroke(); g.setLineDash([]);
+    }
+    if (destEnt && activeRoute.snapTo) {
+      const a = sc(activeRoute.snapTo.q), b = sc(destEnt);
+      g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]);
+      g.lineWidth = 3.5; g.strokeStyle = '#2563eb'; g.setLineDash([6, 6]); g.stroke(); g.setLineDash([]);
+    }
+    const P = activeRoute.pts.map(p => sc(p));
+    path(P, 0, 0); g.lineWidth = 9; g.strokeStyle = '#ffffff'; g.stroke();
+    path(P, 0, 0); g.lineWidth = 5.5; g.strokeStyle = '#2563eb'; g.stroke();
+  }
+
+  if (destEnt) drawPin(destEnt);
+  if (destB && destB.n) {
+    const Hh = FLAT(destB) ? 0 : Math.max(2, Math.min(destB.h * V.k * .5, 26));
+    const an = anc(destB, Hh);
+    pill(destB.n, an[0], an[1], '#2563eb', '#2563eb');
+  }
+  drawUserEdge();
+  drawUserArrow();
+}
+
+function reqRender() {
+  if (!rafQueued) { rafQueued = true; requestAnimationFrame(render); }
+}
+
+/* ===== Routing & Building Selection ===== */
+function getBuildingDest(b) {
+  const e = enW(b);
+  if (e) return {point:e, estimated:false};
+  if (!G || !G.edges.length || !b.pts.length) return null;
+  // Nearest point on building boundary to nearest walkable path
+  const P = b._rpts;
+  let best = null;
+  for (let i = 0; i < P.length; i++) {
+    const a = P[i], c = P[(i + 1) % P.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]);
+    const steps = Math.max(1, Math.ceil(L / 2));
+    for (let s = 0; s <= steps; s++) {
+      const q = [a[0] + (c[0] - a[0]) * s / steps, a[1] + (c[1] - a[1]) * s / steps];
+      const sn = navSnap(G, q);
+      if (sn && (!best || sn.d < best.d)) best = {point:q, d:sn.d};
+    }
+  }
+  return best ? {point:best.point, estimated:true} : null;
+}
+
+function distToBounds(p) {
+  if (!bounds) return 0;
+  const dx = Math.max(bounds.minX - p[0], 0, p[0] - bounds.maxX);
+  const dy = Math.max(bounds.minY - p[1], 0, p[1] - bounds.maxY);
+  return Math.hypot(dx, dy);
+}
+
+function getDefaultStartPoint() {
+  const gate = S.B.find(b => b.t === 'landmark' && b.pts && b.pts.length);
+  if (gate && G && G.edges.length) {
+    const sn = navSnap(G, enW(gate) || cen(gate.pts));
+    if (sn) return sn.q;
+  }
+  const mainRoad = S.R.find(r => r.t === 'main' && r.pts && r.pts.length);
+  if (mainRoad) return [...mainRoad.pts[0]];
+  if (G && G.nodes.length) return [...G.nodes[0]];
+  return [0, 0];
+}
+
+function setAutoPreviewStart() {
+  const pt = getDefaultStartPoint();
+  userPos = pt;
+  userAcc = 8;
+  isSim = true;
+  autoSim = true;
+  $('#simBtn').classList.add('sim');
+  $('#clearSimBtn').style.display = 'flex';
+}
+
+function routeToBuilding(b, fitView = false) {
+  if (!b) return;
+  if (!G || !G.edges.length) { showBanner('No walkable roads in this map.', 'err'); return; }
+  const dInfo = getBuildingDest(b);
+  if (!dInfo) { showBanner('This building has no accessible entrance.', 'warn'); return; }
+
+  destB = b; destEnt = dInfo.point; destEst = dInfo.estimated;
+  let usedAutoStart = false;
+  if (!userPos) {
+    setAutoPreviewStart();
+    usedAutoStart = true;
+  }
+  const outDist = distToBounds(userPos);
+  if (outDist > 250) {
+    activeRoute = null;
+    updateSheet(null);
+    showBanner(`You are ${Math.round(outDist)} m outside campus bounds.`, 'warn', 'Preview on Map', () => {
+      setAutoPreviewStart();
+      autoSim = false;
+      routeToBuilding(b, true);
+    });
+    if (fitView) focusPoints([cen(b.pts), destEnt]);
+    reqRender();
+    return;
+  }
+  const res = smartRoute(G, userPos, destEnt, b);
+  if (!res || !res.ok) {
+    activeRoute = null;
+    updateSheet(null);
+    showBanner(`No connected walking path to ${b.n || 'this building'}. Try Check Network.`, 'err');
+    if (fitView) focusPoints([userPos, destEnt]);
+    reqRender();
+    return;
+  }
+  res.steps = navSteps(res.pts, b.n || 'destination', res.len);
+  activeRoute = res;
+  lastRoutePos = [...userPos];
+  if (userHeading === null && !compassOn && res.pts.length >= 2) {
+    userHeading = ((Math.atan2(res.pts[1][0] - res.pts[0][0], -(res.pts[1][1] - res.pts[0][1])) * 180 / Math.PI) + 360) % 360;
+  }
+  if (usedAutoStart) {
+    showBanner('Previewing from main road — tap 📍 to set your start location.', '');
+  } else {
+    hideBanner();
+  }
+  updateSheet(res);
+  if (fitView) focusPoints([...res.pts, userPos, destEnt]);
+  reqRender();
+}
+
+function updateSheet(res) {
+  if (!destB) {
+    document.body.classList.remove('has-sheet', 'sheet-expanded');
+    return;
+  }
+  document.body.classList.add('has-sheet');
+  $('#destName').textContent = destB.n || 'Selected Building';
+  const meta = $('#destMeta'), list = $('#stepsList');
+  if (!res) {
+    meta.innerHTML = (destEst ? '<span class="badge est">Estimated entrance</span>' : '') + '<span>Select or set your location to calculate route</span>';
+    list.innerHTML = '';
+    return;
+  }
+  const dEntrance = userPos ? Math.hypot(userPos[0] - destEnt[0], userPos[1] - destEnt[1]) : res.len;
+  const arrived = dEntrance <= 10;
+  const distM = Math.round(res.len);
+  const mins = Math.max(1, Math.round(distM / WALK_SPEED_MPM));
+  meta.innerHTML = arrived
+    ? '<span class="badge arrived">✓ You have arrived!</span>'
+    : `<span class="badge time">${mins} min</span><span>${distM} m walk</span>` + (destEst ? '<span class="badge est">Estimated entrance</span>' : '');
+  list.innerHTML = res.steps.map((s, i) => {
+    const last = i === res.steps.length - 1;
+    return `<div class="step-row${last ? ' last' : ''}"><div class="step-num">${last ? '✓' : i + 1}</div><div>${esc(s)}</div></div>`;
+  }).join('');
+}
+
+function focusPoints(pts) {
+  if (!pts.length) return;
+  let a = 1e9, b = -1e9, c = 1e9, d = -1e9;
+  pts.forEach(p => { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); d = Math.max(d, p[1]); });
+  const padH = document.body.classList.contains('has-sheet') ? H * 0.25 : 40;
+  const availH = Math.max(160, H - padH - 80);
+  V.k = Math.max(ZMIN, Math.min(18, 0.78 * Math.min(W / Math.max(b - a, 14), availH / Math.max(d - c, 14))));
+  V.x = W / 2 - ((a + b) / 2) * V.k;
+  V.y = (H - padH) / 2 + 24 - ((c + d) / 2) * V.k;
+}
+
+function clearRoute() {
+  destB = null; destEnt = null; destEst = false; activeRoute = null; lastRoutePos = null;
+  document.body.classList.remove('has-sheet', 'sheet-expanded');
+  reqRender();
+}
+
+/* ===== Search & Autocomplete ===== */
+const qEl = $('#q'), acEl = $('#ac'), clearQ = $('#clearQ');
+function renderAC() {
+  const q = qEl.value.trim().toLowerCase();
+  clearQ.classList.toggle('show', q.length > 0);
+  if (!S.B.length) { acEl.classList.remove('open'); return; }
+  let list = S.B.filter(b => b.n && (!q || b.n.toLowerCase().includes(q)));
+  if (!q && document.activeElement !== qEl) { acEl.classList.remove('open'); return; }
+  list = list.map(b => {
+    const c = cen(b.pts);
+    const d = userPos ? Math.hypot(c[0] - userPos[0], c[1] - userPos[1]) : null;
+    return {b, d};
+  });
+  if (userPos) list.sort((a, b) => a.d - b.d);
+  else list.sort((a, b) => a.b.n.localeCompare(b.b.n));
+  list = list.slice(0, 15);
+  if (!list.length) {
+    acEl.innerHTML = '<div class="ac-item"><div><div class="ac-name">No matching building</div></div></div>';
+    acEl.classList.add('open');
+    return;
+  }
+  acEl.innerHTML = list.map((x, i) => `
+    <div class="ac-item" data-idx="${i}">
+      <div><div class="ac-name">${esc(x.b.n)}</div><div class="ac-sub">${esc(BT[x.b.t]?.n || x.b.t)}</div></div>
+      ${x.d !== null ? `<span class="ac-dist">${Math.round(x.d)} m</span>` : ''}
+    </div>`).join('');
+  acEl._items = list.map(x => x.b);
+  acEl.classList.add('open');
+}
+qEl.addEventListener('focus', renderAC);
+qEl.addEventListener('input', renderAC);
+clearQ.addEventListener('click', () => { qEl.value = ''; renderAC(); qEl.focus(); });
+acEl.addEventListener('click', e => {
+  const row = e.target.closest('.ac-item');
+  if (!row || !acEl._items) return;
+  const b = acEl._items[+row.dataset.idx];
+  if (!b) return;
+  qEl.value = b.n;
+  qEl.blur();
+  acEl.classList.remove('open');
+  routeToBuilding(b, true);
+});
+document.addEventListener('click', e => {
+  if (!e.target.closest('.top-bar')) acEl.classList.remove('open');
+});
+
+/* ===== GPS & Android Native Bridge ===== */
+function handlePosition(lat, lng, acc, heading, simulated) {
+  const raw = toXY(lat, lng);
+  const a = typeof acc === 'number' && isFinite(acc) ? Math.max(3, acc) : 15;
+  isSim = !!simulated;
+  userAcc = a;
+
+  if (!userPos || simulated) {
+    userPos = raw;
+  } else {
+    const jump = Math.hypot(raw[0] - userPos[0], raw[1] - userPos[1]);
+    // Suppress jitter smaller than accuracy unless significant
+    if (jump < Math.min(a * 0.6, 5)) return;
+    const prev = [...userPos];
+    const alpha = jump > a ? 0.55 : 0.3; // low-pass smoothing
+    userPos = [prev[0] + (raw[0] - prev[0]) * alpha, prev[1] + (raw[1] - prev[1]) * alpha];
+    if ((heading === null || heading === undefined || isNaN(heading)) && jump > 2) {
+      heading = ((Math.atan2(userPos[0] - prev[0], -(userPos[1] - prev[1])) * 180 / Math.PI) + 360) % 360;
+    }
+  }
+
+  if (compassOn) {
+    /* live compass heading wins over GPS/movement/route */
+  } else if (typeof heading === 'number' && isFinite(heading) && heading >= 0) {
+    userHeading = heading;
+  } else if (activeRoute && activeRoute.ok && activeRoute.pts.length >= 2) {
+    const p0 = activeRoute.pts[0], p1 = activeRoute.pts[1];
+    userHeading = ((Math.atan2(p1[0] - p0[0], -(p1[1] - p0[1])) * 180 / Math.PI) + 360) % 360;
+  }
+
+  $('#simBtn').classList.toggle('sim', isSim);
+  $('#clearSimBtn').style.display = isSim ? 'flex' : 'none';
+
+  if (followMode) {
+    V.x = W / 2 - userPos[0] * V.k;
+    V.y = H / 2 - userPos[1] * V.k;
+  }
+
+  // Re-route if moved > 4m or check arrival
+  if (destB) {
+    const dDest = Math.hypot(userPos[0] - destEnt[0], userPos[1] - destEnt[1]);
+    if (dDest <= 10) {
+      updateSheet(activeRoute);
+    } else if (!lastRoutePos || Math.hypot(userPos[0] - lastRoutePos[0], userPos[1] - lastRoutePos[1]) > 4) {
+      routeToBuilding(destB, false);
+    }
+  }
+  reqRender();
+}
+
+/* ===== Compass heading: the arrow turns as you turn ===== */
+let compassOn = false, compassH = 0;
+window.onNativeHeading = function(h) {
+  if (typeof h !== 'number' || !isFinite(h)) return;
+  if (!compassOn) { compassOn = true; compassH = h; }
+  else { const d = ((h - compassH + 540) % 360) - 180; if (Math.abs(d) < 2.5) return; compassH = (compassH + d * 0.35 + 360) % 360; }
+  userHeading = compassH;
+  if (userPos) reqRender();
+};
+window.addEventListener('deviceorientationabsolute', e => {   // browser preview on a phone
+  if (window.AndroidGps || e.alpha == null) return;
+  window.onNativeHeading((360 - e.alpha) % 360);
+}, true);
+
+window.onNativeLocation = function(lat, lng, acc, heading) {
+  nativeActive = true;
+  if (geoWatchId !== null && navigator.geolocation) {
+    navigator.geolocation.clearWatch(geoWatchId);
+    geoWatchId = null;
+  }
+  if (isSim && !autoSim) return; // keep manual test location until user resets it
+  autoSim = false;
+  handlePosition(lat, lng, acc, heading, false);
+};
+
+function startBrowserGPS() {
+  if (nativeActive || window.AndroidGps || !navigator.geolocation) return;
+  if (!window.isSecureContext && location.protocol !== 'file:') {
+    showBanner('GPS requires HTTPS. Use Set Test Location to preview.', 'warn');
+    return;
+  }
+  if (geoWatchId !== null) navigator.geolocation.clearWatch(geoWatchId);
+  geoWatchId = navigator.geolocation.watchPosition(
+    pos => {
+      if (nativeActive || (isSim && !autoSim)) return;
+      autoSim = false;
+      const c = pos.coords;
+      handlePosition(c.latitude, c.longitude, c.accuracy, c.heading, false);
+    },
+    err => {
+      if (nativeActive || isSim) return;
+      if (err.code === 1) showBanner('Location permission denied. Tap the pin button to set a test location.', 'warn');
+      else if (err.code === 2 || err.code === 3) showBanner('GPS signal unavailable. You can set a test location.', 'warn');
+    },
+    {enableHighAccuracy:true, maximumAge:2000, timeout:10000}
+  );
+}
+
+/* ===== Map Loading (File Picker, Drag&Drop, localStorage, ?map=) ===== */
+function loadMap(d, saveToStorage = true) {
+  if (!d || typeof d !== 'object') throw new Error('Invalid JSON file.');
+  if (d.type === 'FeatureCollection' || d.type === 'Feature' || Array.isArray(d.features)) {
+    throw new Error('This looks like a GeoJSON file. Please export and load "campus-layout.json" from Campus Map Builder.');
+  }
+  if (!d.o || !Array.isArray(d.B) || !Array.isArray(d.R)) {
+    throw new Error('Missing campus-layout.json fields (o, B, R).');
+  }
+  S.o = d.o;
+  S.bg = d.bg || GR[0];
+  S.gt = d.gt || 'grass';
+  S.grid = !!d.grid;
+  S.night = !!d.night;
+  S.B = (d.B || []).map(nB);
+  S.R = (d.R || []).map(nR);
+  S.T = (d.T || []).map(nT);
+  RTS = ''; RTL = []; navChk = null; rebuildItemOrder();
+  G = buildNav(S.R);
+
+  const pts = [...S.B.flatMap(b => b.pts), ...S.R.flatMap(r => r.pts), ...S.T.map(t => [t.x, t.y])];
+  if (pts.length) {
+    bounds = {
+      minX: Math.min(...pts.map(p => p[0])), maxX: Math.max(...pts.map(p => p[0])),
+      minY: Math.min(...pts.map(p => p[1])), maxY: Math.max(...pts.map(p => p[1]))
+    };
+  } else bounds = null;
+
+  $('#mapInfo').textContent = `${S.B.length} buildings · ${S.R.length} roads · ${S.T.length} trees`;
+  $('#welcome').classList.remove('show');
+  clearRoute();
+  fit();
+  if (saveToStorage) {
+    try { localStorage.setItem('cmb_nav_map', JSON.stringify(d)); } catch (e) {}
+  }
+  startBrowserGPS();
+}
+
+function handleFile(file) {
+  if (!file) return;
+  file.text().then(txt => {
+    try { loadMap(JSON.parse(txt), true); hideBanner(); }
+    catch (err) { showBanner(err.message || 'Could not read file.', 'err'); }
+  });
+}
+
+$('#fileInput').addEventListener('change', e => { handleFile(e.target.files[0]); e.target.value = ''; });
+$('#pickBtn').addEventListener('click', () => { $('#modalBg').classList.remove('open'); $('#fileInput').click(); });
+$('#welcomePick').addEventListener('click', () => $('#fileInput').click());
+
+document.addEventListener('dragover', e => { e.preventDefault(); $('#dropRing').classList.add('show'); });
+document.addEventListener('dragleave', e => { if (e.relatedTarget === null) $('#dropRing').classList.remove('show'); });
+document.addEventListener('drop', e => {
+  e.preventDefault(); $('#dropRing').classList.remove('show');
+  if (e.dataTransfer.files && e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+
+/* ===== Touch & Pointer Gestures (Pan, Pinch Zoom, Tap Building / Test Location) ===== */
+const ptrs = new Map();
+let gest = null, tapStart = null;
+
+function hitBuilding(w) {
+  const bs = S.B.map((b, i) => ({b, i, y:Math.max(...b.pts.map(p => p[1]))}))
+    .sort((a, c) => (c.b.z || 0) - (a.b.z || 0) || c.y - a.y);
+  for (const {b} of bs) {
+    const Hh = FLAT(b) ? 0 : Math.min(b.h * .5, 26 / V.k), P = b._rpts;
+    if (inP(w, P) || inP([w[0], w[1] + Hh], P)) return b;
+  }
+  return null;
+}
+
+const ptPos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+
+cv.addEventListener('pointerdown', e => {
+  cv.setPointerCapture(e.pointerId);
+  const p = ptPos(e);
+  ptrs.set(e.pointerId, p);
+  busy = 1;
+  if (ptrs.size === 1) {
+    tapStart = {p, t:performance.now(), moved:false};
+    gest = {type:'pan', p0:p, v0:{...V}};
+  } else if (ptrs.size === 2) {
+    tapStart = null;
+    const [a, b] = [...ptrs.values()];
+    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    gest = {type:'pinch', d0:Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, mid, wMid:wp(mid), k0:V.k};
+  }
+});
+
+cv.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return;
+  const p = ptPos(e);
+  ptrs.set(e.pointerId, p);
+  if (tapStart && Math.hypot(p[0] - tapStart.p[0], p[1] - tapStart.p[1]) > 8) {
+    tapStart.moved = true;
+    followMode = false;
+    $('#locBtn').classList.remove('active');
+  }
+  if (ptrs.size === 1 && gest && gest.type === 'pan') {
+    V.x = gest.v0.x + p[0] - gest.p0[0];
+    V.y = gest.v0.y + p[1] - gest.p0[1];
+    reqRender();
+  } else if (ptrs.size === 2 && gest && gest.type === 'pinch') {
+    const [a, b] = [...ptrs.values()];
+    const d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1;
+    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const nk = Math.max(zmin(), Math.min(ZMAX, gest.k0 * (d / gest.d0)));
+    V.k = nk;
+    V.x = mid[0] - gest.wMid[0] * nk;
+    V.y = mid[1] - gest.wMid[1] * nk;
+    reqRender();
+  }
+});
+
+function endPointer(e) {
+  ptrs.delete(e.pointerId);
+  if (ptrs.size === 0) {
+    busy = 0;
+    if (tapStart && !tapStart.moved) {
+      const w = wp(tapStart.p);
+      if (simMode) {
+        simMode = false;
+        $('#simBtn').classList.remove('active');
+        isSim = true; autoSim = false;
+        const ll = [S.o.la - w[1] / MLAT, S.o.ln + w[0] / mLng()];
+        handlePosition(ll[0], ll[1], 5, null, true);
+        hideBanner();
+      } else {
+        const b = hitBuilding(w);
+        if (b) routeToBuilding(b, false);
+      }
+    }
+    tapStart = null; gest = null;
+      reqRender();
+  } else if (ptrs.size === 1) {
+    const p = [...ptrs.values()][0];
+    gest = {type:'pan', p0:p, v0:{...V}};
+  }
+}
+cv.addEventListener('pointerup', endPointer);
+cv.addEventListener('pointercancel', endPointer);
+
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  const m = ptPos(e), w = wp(m);
+  V.k = Math.max(zmin(), Math.min(ZMAX, V.k * Math.exp(-e.deltaY * 0.003)));
+  V.x = m[0] - w[0] * V.k;
+  V.y = m[1] - w[1] * V.k;
+  reqRender();
+}, {passive:false});
+
+/* ===== UI Controls ===== */
+function zoomTo(k) {
+  k = Math.max(zmin(), Math.min(ZMAX, k));
+  const f = k / V.k;
+  V.x = W / 2 - (W / 2 - V.x) * f;
+  V.y = H / 2 - (H / 2 - V.y) * f;
+  V.k = k;
+  reqRender();
+}
+function fit() {
+  if (!bounds) { V = {x:W / 2, y:H / 2, k:3}; reqRender(); return; }
+  const {minX, maxX, minY, maxY} = bounds;
+  V.k = Math.max(ZMIN, Math.min(ZMAX, .88 * Math.min(W / Math.max(maxX - minX, 10), H / Math.max(maxY - minY, 10))));
+  V.x = W / 2 - (minX + maxX) / 2 * V.k;
+  V.y = H / 2 - (minY + maxY) / 2 * V.k;
+  reqRender();
+}
+
+$('#zi').onclick = () => zoomTo(V.k * 1.8);
+$('#zo').onclick = () => zoomTo(V.k / 1.8);
+$('#zf').onclick = () => { followMode = false; $('#locBtn').classList.remove('active'); fit(); };
+
+$('#locBtn').onclick = () => {
+  if (!userPos) {
+    startBrowserGPS();
+    showBanner('Waiting for GPS signal, or tap the pin button to set a test location.', 'warn');
+    return;
+  }
+  followMode = !followMode;
+  $('#locBtn').classList.toggle('active', followMode);
+  if (followMode) {
+    V.k = Math.max(V.k, 3.5);
+    V.x = W / 2 - userPos[0] * V.k;
+    V.y = H / 2 - userPos[1] * V.k;
+      reqRender();
+  }
+};
+
+$('#simBtn').onclick = () => {
+  simMode = !simMode;
+  $('#simBtn').classList.toggle('active', simMode);
+  if (simMode) showBanner('Tap anywhere on the map to set your test location.', '');
+  else hideBanner();
+};
+
+$('#toggleSteps').onclick = e => {
+  e.stopPropagation();
+  const exp = document.body.classList.toggle('sheet-expanded');
+  $('#toggleSteps').textContent = exp ? 'Steps ▴' : 'Steps ▾';
+};
+$('#sheetHead').onclick = () => $('#toggleSteps').click();
+$('#closeRoute').onclick = e => { e.stopPropagation(); clearRoute(); };
+
+$('#menuBtn').onclick = () => $('#modalBg').classList.add('open');
+$('#closeModalBtn').onclick = () => $('#modalBg').classList.remove('open');
+$('#modalBg').onclick = e => { if (e.target === $('#modalBg')) $('#modalBg').classList.remove('open'); };
+
+$('#clearSimBtn').onclick = () => {
+  isSim = false; userPos = null; userHeading = null;
+  $('#simBtn').classList.remove('sim');
+  $('#clearSimBtn').style.display = 'none';
+  $('#modalBg').classList.remove('open');
+  if (destB) routeToBuilding(destB, false);
+  startBrowserGPS();
+  reqRender();
+};
+
+$('#chkNetBtn').onclick = () => {
+  if (!G || !G.nodes.length) {
+    $('#netOut').textContent = 'No walkable roads found.';
+    $('#netOut').classList.add('show');
+    return;
+  }
+  const main = G.size.indexOf(Math.max(...G.size));
+  const bad = [], noEn = [], far = [], iso = [];
+  let n = 0;
+  S.B.forEach(b => {
+    if (FLAT(b) || b.t === 'walk') return;
+    n++;
+    const nm = b.n || 'Unnamed', e = enW(b);
+    if (!e) { noEn.push(nm); return; }
+    const sn = navSnap(G, e);
+    if (sn.d > 6) { far.push(`${nm} (${sn.d.toFixed(0)} m from path)`); bad.push(e); }
+    else if (G.comp[sn.e[0]] !== main) { iso.push(nm); bad.push(e); }
+  });
+  navChk = {G, main, bad};
+  $('#hideNetBtn').style.display = 'flex';
+  const sec = (t, a) => a.length ? `<div style="margin-top:6px"><b>${t} (${a.length})</b><br>${a.slice(0, 8).map(esc).join('<br>')}${a.length > 8 ? '<br>…' : ''}</div>` : '';
+  $('#netOut').innerHTML = `<div><b>${G.nc}</b> connected road group${G.nc > 1 ? 's' : ''}${G.nc > 1 ? ' — red edges are disconnected.' : ' ✓ all paths connected.'}</div><div>${n - noEn.length - far.length - iso.length} of ${n} buildings have a connected entrance within 6 m.</div>` + sec('No entrance set', noEn) + sec('Entrance > 6 m from path', far) + sec('Entrance on disconnected path', iso);
+  $('#netOut').classList.add('show');
+  reqRender();
+};
+$('#hideNetBtn').onclick = () => {
+  navChk = null; $('#hideNetBtn').style.display = 'none'; $('#netOut').classList.remove('show'); reqRender();
+};
+
+let bannerAction = null;
+function showBanner(msg, type, btnText, onBtn) {
+  const b = $('#banner'), btn = $('#bannerBtn');
+  $('#bannerTxt').textContent = msg;
+  bannerAction = onBtn || null;
+  btn.textContent = btnText || 'OK';
+  b.className = 'banner show' + (type ? ' ' + type : '');
+}
+function hideBanner() { bannerAction = null; $('#banner').className = 'banner'; }
+$('#bannerBtn').onclick = () => { const fn = bannerAction; hideBanner(); if (fn) fn(); };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 1.5);   // lower = smoother on slow phones (try 2 for sharper)
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = Math.max(1, Math.round(W * dpr));
+  cv.height = Math.max(1, Math.round(H * dpr));
+  reqRender();
+}
+window.addEventListener('resize', resize);
+resize();
+
+/* ===== Startup: ?map= param -> localStorage -> Welcome ===== */
+(async () => {
+  const mapUrl = new URLSearchParams(location.search).get('map');
+  if (mapUrl) {
+    try {
+      const resp = await fetch(mapUrl);
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      loadMap(await resp.json(), true);
+      return;
+    } catch (e) {
+      showBanner('Could not auto-load ' + mapUrl + ': ' + e.message, 'warn');
+    }
+  }
+  try {
+    const cached = localStorage.getItem('cmb_nav_map');
+    if (cached) { loadMap(JSON.parse(cached), false); return; }
+  } catch (e) {}
+  $('#welcome').classList.add('show');
+})();
+})();
+</script>
+</body>
+</html>
