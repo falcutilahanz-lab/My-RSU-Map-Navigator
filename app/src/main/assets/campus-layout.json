@@ -9,8 +9,8 @@
   "minLng": 121.98223660343457,
   "maxLng": 121.98691815586594
  },
- "bg": "#ffffff",
- "grid": true,
+ "bg": "#7bd350",
+ "grid": false,
  "gt": "plain",
  "snap": true,
  "B": [
