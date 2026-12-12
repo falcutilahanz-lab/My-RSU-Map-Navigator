@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
-<title>Campus Navigator</title>
+<title>GABAY RSU</title>
 <style>
 :root{
   --ink:#111827;--mut:#6b7280;--line:#e5e7eb;--card:#ffffff;
@@ -454,6 +454,11 @@ body.sheet-expanded .map-hud-bl{bottom:calc(var(--sheet-h, 48vh) + 16px + var(--
 .about-sec p{margin:0;font:400 12.5px/1.55 inherit;color:var(--mut)}
 .about-feats{margin:4px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font:400 12.5px/1.45 inherit;color:var(--ink)}
 .set-acc-btn{width:100%;display:flex;align-items:center;justify-content:space-between;background:none;border:0;padding:2px 0;font:700 13.5px/1.2 inherit;color:var(--ink);cursor:pointer;text-align:left}
+.bg-seg{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0}
+.bg-sw{width:32px;height:32px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0;overflow:hidden}
+.bg-sw.active{outline:3px solid #2563eb;outline-offset:2px}
+input.bg-sw::-webkit-color-swatch-wrapper{padding:0}
+input.bg-sw::-webkit-color-swatch{border:0;border-radius:50%}
 .set-acc-chev{color:var(--mut);transition:transform .18s ease}
 .set-acc-btn.open .set-acc-chev{transform:rotate(180deg)}
 .set-acc-body{display:none;flex-direction:column;gap:8px;padding-top:6px}
@@ -600,7 +605,6 @@ body.sheet-expanded .map-hud-bl{bottom:calc(var(--sheet-h, 48vh) + 16px + var(--
 <div id="modalBg" class="modal-bg">
   <div class="modal">
     <h2>Settings &amp; Tools</h2>
-    <p id="mapInfo">No map loaded.</p>
     <div class="set-card">
       <div class="set-item">
         <div class="set-row">
@@ -612,6 +616,21 @@ body.sheet-expanded .map-hud-bl{bottom:calc(var(--sheet-h, 48vh) + 16px + var(--
           <button type="button" data-q="high">High</button>
         </div>
         <div id="qHint" class="set-desc">Controls 2.5D rendering detail for smooth performance and battery savings.</div>
+      </div>
+      <div class="set-item">
+        <div class="set-row">
+          <div class="set-title">Background Color</div>
+        </div>
+        <div id="bgSeg" class="bg-seg">
+          <button type="button" class="bg-sw" data-bg="" title="Default" aria-label="Default" style="background:#7ea856"></button>
+          <button type="button" class="bg-sw" data-bg="#f1ecdf" title="Cream" aria-label="Cream" style="background:#f1ecdf"></button>
+          <button type="button" class="bg-sw" data-bg="#dce8f3" title="Light blue" aria-label="Light blue" style="background:#dce8f3"></button>
+          <button type="button" class="bg-sw" data-bg="#f8e1e7" title="Pink" aria-label="Pink" style="background:#f8e1e7"></button>
+          <button type="button" class="bg-sw" data-bg="#e5e7eb" title="Gray" aria-label="Gray" style="background:#e5e7eb"></button>
+          <button type="button" class="bg-sw" data-bg="#26323f" title="Dark" aria-label="Dark" style="background:#26323f"></button>
+          <input type="color" id="bgCustom" class="bg-sw" title="Custom color" aria-label="Custom color" value="#7ea856">
+        </div>
+        <div class="set-desc">Pick a map background color. Default keeps the original grass.</div>
       </div>
       <div class="set-item">
         <div class="set-row">
@@ -647,7 +666,7 @@ body.sheet-expanded .map-hud-bl{bottom:calc(var(--sheet-h, 48vh) + 16px + var(--
           <svg class="set-acc-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
         </button>
         <div id="revBody" class="set-acc-body">
-          <div class="set-desc">Rate your experience using Campus Navigator:</div>
+          <div class="set-desc">Rate your experience using GABAY RSU:</div>
           <div class="star-row" id="starRow" role="group" aria-label="Star rating">
             <button type="button" class="star-btn" data-star="1" aria-label="1 star">★</button>
             <button type="button" class="star-btn" data-star="2" aria-label="2 stars">★</button>
@@ -700,13 +719,13 @@ body.sheet-expanded .map-hud-bl{bottom:calc(var(--sheet-h, 48vh) + 16px + var(--
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
         </div>
         <div>
-          <div style="font:800 16px/1.2 inherit;color:var(--ink)">Campus Navigator</div>
-          <span class="about-ver" style="margin-top:4px">Version 2.0 · Offline-Ready</span>
+          <div style="font:800 16px/1.2 inherit;color:var(--ink)">GABAY RSU</div>
+          <span class="about-ver" style="margin-top:4px">GABAY RSU · Version 2.0 · Offline-Ready</span>
         </div>
       </div>
       <div class="about-sec">
         <h3>Overview</h3>
-        <p>Campus Navigator helps students, faculty, and visitors explore the campus with a 2.5D interactive map, live GPS tracking, and turn-by-turn walking directions tailored to building entrances and campus gates.</p>
+        <p>GABAY RSU helps students, faculty, and visitors explore the campus with a 2.5D interactive map, live GPS tracking, and turn-by-turn walking directions tailored to building entrances and campus gates.</p>
       </div>
       <div class="about-sec">
         <h3>Key Features</h3>
@@ -730,6 +749,15 @@ body.sheet-expanded .map-hud-bl{bottom:calc(var(--sheet-h, 48vh) + 16px + var(--
           <div>
             <div style="font:700 13.5px/1.2 inherit;color:var(--ink)">Hanz_Lenard Taborete</div>
             <div style="font:500 11.5px/1.3 inherit;color:var(--mut)">App Creator &amp; Developer</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:2px">
+          <div style="width:36px;height:36px;border-radius:10px;background:#dcfce7;color:#15803d;display:flex;align-items:center;justify-content:center;flex:0 0 auto">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
+          <div>
+            <div style="font:700 13.5px/1.2 inherit;color:var(--ink)">Angelyn Merano</div>
+            <div style="font:500 11.5px/1.3 inherit;color:var(--mut)">Designed the Icon Logo</div>
           </div>
         </div>
       </div>
@@ -779,7 +807,7 @@ body.sheet-expanded .map-hud-bl{bottom:calc(var(--sheet-h, 48vh) + 16px + var(--
 
 <div id="welcome" class="welcome">
   <div class="welcome-card">
-    <h1>Campus Navigator</h1>
+    <h1>GABAY RSU</h1>
     <p>Upload your <b>campus-layout.json</b> exported from Campus Map Builder, or drag &amp; drop it anywhere on this screen.</p>
     <button id="welcomePick" class="upload-btn" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>Choose campus-layout.json</button>
   </div>
@@ -842,7 +870,7 @@ let S = {o:{la:12.3965,ln:121.983}, bg:GR[0], gt:'grass', grid:false, B:[], R:[]
 let V = {x:300, y:300, k:3};
 const SETTINGS_KEY = 'cmb_nav_settings';
 function loadSettings() {
-  const def = {quality:'balanced', voiceEnabled:false, keepAwake:true};
+  const def = {quality:'balanced', voiceEnabled:false, keepAwake:true, bgColor:''};
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (raw) {
@@ -850,7 +878,8 @@ function loadSettings() {
       return {
         quality: ['fast','balanced','high'].includes(p.quality) ? p.quality : def.quality,
         voiceEnabled: typeof p.voiceEnabled === 'boolean' ? p.voiceEnabled : def.voiceEnabled,
-        keepAwake: typeof p.keepAwake === 'boolean' ? p.keepAwake : def.keepAwake
+        keepAwake: typeof p.keepAwake === 'boolean' ? p.keepAwake : def.keepAwake,
+        bgColor: /^#[0-9a-f]{6}$/i.test(p.bgColor) ? p.bgColor : def.bgColor
       };
     }
     const oldQ = localStorage.getItem('cmb_nav_quality');
@@ -860,12 +889,13 @@ function loadSettings() {
 }
 function saveSettings() {
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({quality:mapQuality, voiceEnabled:voiceOn, keepAwake}));
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({quality:mapQuality, voiceEnabled:voiceOn, keepAwake, bgColor}));
     localStorage.setItem('cmb_nav_quality', mapQuality);
   } catch (e) {}
 }
 const _initSet = loadSettings();
 let mapQuality = _initSet.quality;
+let bgColor = _initSet.bgColor; // '' = map default
 const Q_HINTS = {
   fast: 'Fastest performance: flat 2D buildings without windows or road dashes (1x resolution).',
   balanced: 'Balanced: 2.5D buildings with windows when zoomed in, without roof textures.',
@@ -1819,10 +1849,14 @@ function rebuildItemOrder() {
     ...S.T.map(o => ({o, y:o.y + o.s * .3, box:[o.x - 8, o.y - 8, o.x + 8, o.y + 8]}))
   ].sort((a, b) => (a.o.z || 0) - (b.o.z || 0) || a.y - b.y);
 }
+function isDarkColor(c) {
+  const [r, gr, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  return .299 * r + .587 * gr + .114 * b < 110;
+}
 function drawStaticLive() {
-  g.fillStyle = S.bg; g.fillRect(0, 0, W, H);
-  if (S.gt !== 'plain') drawGrass();
-  const dark = S.gt === 'plain' && parseInt(S.bg.slice(1, 3), 16) < 90;
+  g.fillStyle = bgColor || S.bg; g.fillRect(0, 0, W, H);
+  if (!bgColor && S.gt !== 'plain') drawGrass();
+  const dark = bgColor ? isDarkColor(bgColor) : S.gt === 'plain' && parseInt(S.bg.slice(1, 3), 16) < 90;
   if (S.grid) {
     let st = 10; while (st * RV.k < 14) st *= 5;
     const x0 = Math.floor(-RV.x / RV.k / st) * st, y0 = Math.floor(-RV.y / RV.k / st) * st;
@@ -1928,6 +1962,27 @@ function segX(a, b, c, d) {
   const t = ((c[0] - a[0]) * d2y - (c[1] - a[1]) * d2x) / den, u = ((c[0] - a[0]) * d1y - (c[1] - a[1]) * d1x) / den;
   return t > 0 && t < 1 && u > 0 && u < 1;
 }
+/* ===== One-way gates: routes to a destination never pass through an Exit-only gate ===== */
+let exitSegs = [];
+function hitsExit(a, b) {
+  const cr = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+  return exitSegs.some(([c, d]) => cr(a, b, c) * cr(a, b, d) <= 0 && cr(c, d, a) * cr(c, d, b) <= 0 && (cr(a, b, c) !== 0 || cr(a, b, d) !== 0));
+}
+function gateRoute(from, to, destBld) {
+  exitSegs = (S.GT || []).filter(x => x._gdir === 'out' && x !== destBld).map(x => {
+    const P = x.pts, mid = (i, j) => [(P[i][0] + P[j][0]) / 2, (P[i][1] + P[j][1]) / 2];
+    return [mid(0, 3), mid(1, 2)];
+  });
+  let res = null;
+  if (exitSegs.length) {
+    const open = G.edges.filter(e => !hitsExit(G.nodes[e[0]], G.nodes[e[1]]));
+    const adj = G.adj.map((L, u) => L.filter(x => !hitsExit(G.nodes[u], G.nodes[x.to])));
+    res = smartRoute({...G, edges:open, adj}, from, to, destBld);
+  }
+  exitSegs = [];
+  return res && res.ok ? res : smartRoute(G, from, to, destBld);   // fallback if there is no other way
+}
+
 function connPenalty(a, b, skip) {
   if (Math.hypot(a[0] - b[0], a[1] - b[1]) < .5) return 0;
   let n = 0;
@@ -1940,7 +1995,7 @@ function connPenalty(a, b, skip) {
     if (r.t !== 'wall') continue;
     for (const P of (r._pieces || [r.pts])) for (let i = 1; i < P.length; i++) if (segX(a, b, P[i - 1], P[i])) n++;
   }
-  return n * 60;
+  return n * 60 + (hitsExit(a, b) ? 1000 : 0);
 }
 /* Walk around the OUTSIDE of a building (shorter way) from point q to its entrance e, instead of cutting through it. */
 function perimPath(poly, q, e, off) {
@@ -2333,7 +2388,7 @@ function routeToBuilding(b, fitView = false, roomInfo = undefined) {
     reqRender();
     return;
   }
-  const res = smartRoute(G, startPt, destEnt, b);
+  const res = gateRoute(startPt, destEnt, b);
   if (!res || !res.ok) {
     activeRoute = null;
     updateSheet(null);
@@ -2771,13 +2826,17 @@ function handlePosition(lat, lng, acc, heading, simulated, force = false) {
     // Walking direction from movement (more reliable than the compass while walking)
     const dt = (nowT - lastFixT) / 1000;
     const spd = dt > 0 ? jump / dt : 0;
-    const gpsCourse = typeof heading === 'number' && isFinite(heading) && heading >= 0 && spd > 0.6 ? heading : null;
+    const walking = a <= 20 && spd > 0.8 && jump >= 2;
+    const gpsCourse = walking && typeof heading === 'number' && isFinite(heading) && heading >= 0 ? heading : null;
     if (!courseAnchor) courseAnchor = raw;
     const cd = Math.hypot(raw[0] - courseAnchor[0], raw[1] - courseAnchor[1]);
+    const need = compassOn ? Math.max(8, a) : Math.max(3, a * .4);
     let course = gpsCourse;
-    if (course === null && cd >= Math.max(3, a * .4)) course = ((Math.atan2(raw[0] - courseAnchor[0], -(raw[1] - courseAnchor[1])) * 180 / Math.PI) + 360) % 360;
-    if (cd >= Math.max(3, a * .4)) courseAnchor = raw;
-    if (course !== null) { userHeading = course; courseLockUntil = Date.now() + 2500; }
+    if (cd >= need) {
+      if (course === null) course = ((Math.atan2(raw[0] - courseAnchor[0], -(raw[1] - courseAnchor[1])) * 180 / Math.PI) + 360) % 360;
+      courseAnchor = raw;
+    }
+    if (course !== null) { userHeading = course; courseLockUntil = Date.now() + 1200; }
     heading = null;
   }
   lastFixT = nowT;
@@ -2824,7 +2883,7 @@ let compassOn = false, compassH = 0;
 window.onNativeHeading = function(h) {
   if (typeof h !== 'number' || !isFinite(h)) return;
   if (!compassOn) { compassOn = true; compassH = h; }
-  else { const d = ((h - compassH + 540) % 360) - 180; if (Math.abs(d) < 1) return; compassH = (compassH + d * (Math.abs(d) > 30 ? .8 : .5) + 360) % 360; }
+  else { const d = ((h - compassH + 540) % 360) - 180; if (Math.abs(d) < 1) return; compassH = (compassH + d * .8 + 360) % 360; }
   if (Date.now() < courseLockUntil) return;   // walking: keep movement direction
   userHeading = compassH;
   if (userPos) reqOv(); else updateCompassUI();
@@ -2833,6 +2892,12 @@ window.addEventListener('deviceorientationabsolute', e => {   // browser preview
   if (window.AndroidGps || e.alpha == null) return;
   const so = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
   window.onNativeHeading((360 - e.alpha + so + 360) % 360);
+}, true);
+
+window.addEventListener('deviceorientation', e => {   // iPhone browser
+  if (window.AndroidGps || typeof e.webkitCompassHeading !== 'number') return;
+  const so = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+  window.onNativeHeading((e.webkitCompassHeading + so + 360) % 360);
 }, true);
 
 window.onNativeLocation = function(lat, lng, acc, heading) {
@@ -2985,7 +3050,6 @@ function loadMap(d, saveToStorage = true) {
   } else bounds = null;
 
   const fpCnt = S.B.filter(b => b.floors && b.floors.length).length;
-  $('#mapInfo').textContent = `${S.B.length} buildings${fpCnt ? ` (${fpCnt} with floor plans)` : ''} · ${S.R.length} roads${S.GT.length ? ` · ${S.GT.length} gates` : ''} · ${S.T.length} trees`;
   $('#welcome').classList.remove('show');
   clearRoute();
   fit();
@@ -3336,6 +3400,30 @@ function syncSettingsUI() {
 }
 function syncQualityUI() { syncSettingsUI(); }
 
+function setBgColor(c) {
+  bgColor = c;
+  saveSettings();
+  syncBgUI();
+  reqRender();
+}
+function syncBgUI() {
+  let preset = false;
+  document.querySelectorAll('#bgSeg button').forEach(b => {
+    const on = b.dataset.bg === bgColor;
+    preset = preset || on;
+    b.classList.toggle('active', on);
+  });
+  const c = $('#bgCustom');
+  c.classList.toggle('active', !preset);
+  if (bgColor) c.value = bgColor;
+}
+$('#bgSeg').addEventListener('click', e => {
+  const b = e.target.closest('button[data-bg]');
+  if (b) setBgColor(b.dataset.bg);
+});
+$('#bgCustom').addEventListener('input', e => setBgColor(e.target.value));
+syncBgUI();
+
 $('#qSeg').addEventListener('click', e => {
   const btn = e.target.closest('button[data-q]');
   if (!btn) return;
@@ -3610,7 +3698,7 @@ function checkOutsideCampusBanner() {
       outsideWarnDismissed = true;
       outsideBannerActive = false;
       followMode = false;
-      updateGpsBtn();
+      $('#locBtn').classList.remove('active');
       fit();
     });
   } else if (!out && outsideBannerActive) {
