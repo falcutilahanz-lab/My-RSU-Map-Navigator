@@ -1019,7 +1019,7 @@
 
         <div class="reviews-summary" aria-live="polite">
           <div class="rating-overview">
-            <div class="rating-score" id="avg-rating">4.9</div>
+            <div class="rating-score" id="avg-rating">—</div>
             <div>
               <div class="stars-row" id="avg-stars" aria-label="Average star rating"></div>
               <div class="rating-count" id="review-count">Loading reviews...</div>
@@ -1056,27 +1056,8 @@
     const SUPABASE_URL = "https://wicldlzcujyumsuksqar.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_RWBwCmfS8nTXuN7InmEx8A_yqEZYfk3";
 
-    // Fallback sample reviews displayed when Supabase keys are not yet configured
-    const SAMPLE_REVIEWS = [
-      {
-        reviewer_name: "Maria Santos",
-        rating: 5,
-        comment: "Saved me during my first week! The entrance-aware routing took me straight to the side door near my lab instead of the locked main gate.",
-        created_at: "2026-11-18T09:15:00Z"
-      },
-      {
-        reviewer_name: "Joshua Reyes",
-        rating: 5,
-        comment: "Multi-floor directory is super helpful for finding faculty rooms and lecture halls without wandering around.",
-        created_at: "2026-11-12T14:40:00Z"
-      },
-      {
-        reviewer_name: "Clarisse Mendoza",
-        rating: 4,
-        comment: "Clean interface and works smoothly even when campus Wi-Fi drops. Voice guidance is clear and accurate.",
-        created_at: "2026-10-29T11:05:00Z"
-      }
-    ];
+    // Empty fallback so only real approved Supabase reviews are displayed
+    const SAMPLE_REVIEWS = [];
 
     // =========================================================================
     // UI Helpers
