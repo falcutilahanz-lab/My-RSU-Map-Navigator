@@ -1,5 +1,5 @@
 // Put this in the same package as your MainActivity (change the package line).
-package com.example.campusnavigator;
+package com.campus.navigator;
 
 import android.content.Context;
 import android.media.AudioAttributes;
