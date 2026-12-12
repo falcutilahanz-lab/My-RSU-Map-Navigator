@@ -641,6 +641,13 @@ input.bg-sw::-webkit-color-swatch{border:0;border-radius:50%}
           </div>
         </div>
         <div class="set-desc">Speaks upcoming turn-by-turn directions aloud while walking.</div>
+        <div class="set-row" style="margin-top:10px">
+          <div class="set-title">Voice Language</div>
+          <div class="seg-2" id="langSeg" role="group" aria-label="Voice Language">
+            <button type="button" data-l="en">English</button>
+            <button type="button" data-l="fil">Filipino</button>
+          </div>
+        </div>
       </div>
       <div class="set-item">
         <div class="set-row">
@@ -808,6 +815,14 @@ input.bg-sw::-webkit-color-swatch{border:0;border-radius:50%}
 <div id="dropRing" class="drop-ring">Drop campus-layout.json to load</div>
 <input id="fileInput" type="file" accept=".json,application/json" style="display:none">
 
+<style>
+#xPanel{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center}
+#xPanel.show{display:flex}
+#xBox{background:#fff;color:#111827;width:100%;max-width:460px;max-height:75vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+#xBox h3{margin:0 0 8px}#xBox h4{margin:12px 0 4px;color:#166534}
+#xBox button,#xBox a{display:block;box-sizing:border-box;width:100%;text-align:left;margin:6px 0;padding:12px;border:1px solid #d1d5db;border-radius:12px;background:#f9fafb;color:inherit;font:inherit;text-decoration:none}
+</style>
+<div id="xPanel" role="dialog" aria-modal="true"><div id="xBox"></div></div>
 <script>
 (() => {
 'use strict';
@@ -861,7 +876,7 @@ let S = {o:{la:12.3965,ln:121.983}, bg:GR[0], gt:'grass', grid:false, B:[], R:[]
 let V = {x:300, y:300, k:3};
 const SETTINGS_KEY = 'cmb_nav_settings';
 function loadSettings() {
-  const def = {quality:'balanced', voiceEnabled:false, keepAwake:true, bgColor:''};
+  const def = {quality:'balanced', voiceEnabled:false, voiceLang:'en', keepAwake:true, bgColor:''};
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (raw) {
@@ -869,6 +884,7 @@ function loadSettings() {
       return {
         quality: ['fast','balanced','high'].includes(p.quality) ? p.quality : def.quality,
         voiceEnabled: typeof p.voiceEnabled === 'boolean' ? p.voiceEnabled : def.voiceEnabled,
+        voiceLang: p.voiceLang === 'fil' ? 'fil' : 'en',
         keepAwake: typeof p.keepAwake === 'boolean' ? p.keepAwake : def.keepAwake,
         bgColor: /^#[0-9a-f]{6}$/i.test(p.bgColor) ? p.bgColor : def.bgColor
       };
@@ -880,7 +896,7 @@ function loadSettings() {
 }
 function saveSettings() {
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({quality:mapQuality, voiceEnabled:voiceOn, keepAwake, bgColor}));
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({quality:mapQuality, voiceEnabled:voiceOn, voiceLang, keepAwake, bgColor}));
     localStorage.setItem('cmb_nav_quality', mapQuality);
   } catch (e) {}
 }
@@ -922,6 +938,7 @@ let navChk = null;
 let customOrigin = null; // {label, pt:[x,y], b:building|null}
 let pickingOrigin = false;
 let voiceOn = _initSet.voiceEnabled;
+let voiceLang = _initSet.voiceLang; // 'en' | 'fil'
 let keepAwake = _initSet.keepAwake;
 let lastSpokenKey = '';
 let wakeLockSentinel = null;
@@ -2515,12 +2532,34 @@ function ttsStop() {
     else if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   } catch (e) {}
 }
+/* English direction -> Filipino (spoken only; on-screen text stays English) */
+function toFilipino(t) {
+  const DIR = {'north':'hilaga', 'north-east':'hilagang-silangan', 'east':'silangan', 'south-east':'timog-silangan',
+               'south':'timog', 'south-west':'timog-kanluran', 'west':'kanluran', 'north-west':'hilagang-kanluran'};
+  const SIDE = s => s.toLowerCase() === 'left' ? 'kaliwa' : 'kanan';
+  const place = n => n === 'your destination' ? 'iyong destinasyon' : n;
+  return String(t)
+    .replace(/^You have arrived at (.+)$/i, (m, n) => 'Nakarating ka na sa ' + place(n))
+    .replace(/^Head ([a-z-]+) for (\d+) meters$/i, (m, d, n) => `Maglakad pa-${DIR[d] || d} nang ${n} metro`)
+    .replace(/^In (\d+) meters, /i, 'Pagkalipas ng $1 metro, ')
+    .replace(/arrive at (.+)$/i, (m, n) => 'makakarating ka na sa ' + place(n))
+    .replace(/make a sharp (left|right)/i, (m, s) => 'kumabig nang husto pa' + SIDE(s))
+    .replace(/turn (left|right)/i, (m, s) => 'lumiko sa ' + SIDE(s))
+    .replace(/bear (left|right)/i, (m, s) => 'bahagyang lumiko pa' + SIDE(s));
+}
 function ttsSay(txt) {
   try {
+    const fil = voiceLang === 'fil';
+    if (fil) txt = toFilipino(txt);
+    const lang = fil ? 'fil-PH' : 'en-US';
+    if (window.AndroidTts && typeof window.AndroidTts.setLanguage === 'function') window.AndroidTts.setLanguage(lang);
     if (window.AndroidTts && typeof window.AndroidTts.speak === 'function') { window.AndroidTts.speak(String(txt)); return; }
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(txt);
     u.rate = 1.02;
+    u.lang = lang;
+    const v = window.speechSynthesis.getVoices().find(x => (fil ? /^(fil|tl)([-_]|$)/i : /^en[-_]US/i).test(x.lang));
+    if (v) u.voice = v;
     window.speechSynthesis.speak(u);
   } catch (e) {}
 }
@@ -3387,6 +3426,9 @@ function syncSettingsUI() {
   });
   $('#voiceBtn').classList.toggle('on', voiceOn);
   $('#voiceBtn').innerHTML = voiceOn ? VOICE_SVG_ON : VOICE_SVG_OFF;
+  document.querySelectorAll('#langSeg button').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.l === voiceLang);
+  });
   document.querySelectorAll('#wakeSeg button').forEach(btn => {
     btn.classList.toggle('active', (btn.dataset.w === 'on') === keepAwake);
   });
@@ -3448,6 +3490,15 @@ $('#voiceSeg').addEventListener('click', e => {
     lastSpokenKey = '';
     updateTurnBanner(true);
   }
+});
+$('#langSeg').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-l]');
+  if (!btn) return;
+  voiceLang = btn.dataset.l;
+  saveSettings();
+  syncSettingsUI();
+  lastSpokenKey = '';
+  updateTurnBanner(true);
 });
 $('#wakeSeg').addEventListener('click', e => {
   const btn = e.target.closest('button[data-w]');
@@ -4074,6 +4125,58 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   } catch (e) {}
   $('#welcome').classList.add('show');
 })();
+/* ===== Favorites at Recent ===== */
+const FAV_KEY = 'gabay_favs', REC_KEY = 'gabay_recent';
+const readList = k => { try { const a = JSON.parse(localStorage.getItem(k)); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+const writeList = (k, a) => { try { localStorage.setItem(k, JSON.stringify(a)); } catch (e) {} };
+const places = () => [...S.B, ...(S.GT || [])];
+const xPanel = document.getElementById('xPanel'), xBox = document.getElementById('xBox');
+const xAdd = (tag, text, fn) => { const el = document.createElement(tag); el.textContent = text; if (fn) el.onclick = fn; xBox.appendChild(el); return el; };
+const xClose = () => xPanel.classList.remove('show');
+xPanel.onclick = e => { if (e.target === xPanel) xClose(); };
+const goPlace = b => { xClose(); routeToBuilding(b, true, null); };
+
+function openSaved() {
+  xBox.textContent = '';
+  xAdd('h3', 'Saved places').insertAdjacentHTML('afterbegin', starIcon(true, 24));
+  [['Favorites', FAV_KEY, 'Tap Save on a destination to add it here.'], ['Recent', REC_KEY, 'No recent places yet.']].forEach(([title, key, empty]) => {
+    xAdd('h4', title);
+    const found = readList(key).map(n => places().find(b => b.n === n)).filter(Boolean);
+    if (!found.length) xAdd('p', empty);
+    found.forEach(b => xAdd('button', b.n, () => goPlace(b)));
+  });
+  xAdd('button', 'Close', xClose);
+  xPanel.classList.add('show');
+}
+
+/* Sariling Gabay star: bilugang bituin na may map pin sa gitna at guhit ng ruta */
+const starIcon = (on, size = 18) => `<svg width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true" style="vertical-align:-4px;margin-right:2px;flex:none">
+<path d="M16 2.5Q17.4 2.5 18.2 4.3L20.8 10l6.3.8q3.2.5 1.1 3L23.600 18.200l1.2 6.200q.4 3.300-2.600 2L16 23.200l-6.200 3.200q-3 1.300-2.600-2l1.2-6.2-4.600-4.400q-2.100-2.500 1.100-3l6.3-.8 2.6-5.7Q14.600 2.500 16 2.500Z" fill="${on ? '#fbbf24' : 'none'}" stroke="${on ? '#b45309' : '#15803d'}" stroke-width="2.200" stroke-linejoin="round"/>
+<path d="M16 20.5s-4-3.600-4-6.500a4 4 0 0 1 8 0c0 2.900-4 6.500-4 6.500Z" fill="${on ? '#15803d' : '#bbf7d0'}"/>
+<circle cx="16" cy="14" r="1.500" fill="#fff"/>
+<path d="M4 28q9 4 22-1" fill="none" stroke="#15803d" stroke-width="2" stroke-linecap="round" stroke-dasharray="1 4"/></svg>`;
+const savedChip = document.createElement('button');
+savedChip.type = 'button'; savedChip.className = 'f-chip'; savedChip.onclick = openSaved;
+savedChip.innerHTML = starIcon(true) + 'Saved';
+document.getElementById('filterRow').prepend(savedChip);
+
+const favBtn = document.createElement('button');
+favBtn.type = 'button'; favBtn.className = 'btn-sm';
+document.querySelector('.sheet-actions').prepend(favBtn);
+const syncFav = () => { const on = !!destB && readList(FAV_KEY).includes(destB.n); favBtn.innerHTML = starIcon(on, 16) + (on ? 'Saved' : 'Save'); };
+favBtn.onclick = e => {
+  e.stopPropagation();
+  if (!destB || !destB.n) return;
+  const a = readList(FAV_KEY);
+  writeList(FAV_KEY, a.includes(destB.n) ? a.filter(n => n !== destB.n) : [destB.n, ...a]);
+  syncFav();
+};
+const baseRoute = routeToBuilding;
+routeToBuilding = function (b, ...rest) {
+  baseRoute(b, ...rest);
+  if (b && b.n && destB === b) writeList(REC_KEY, [b.n, ...readList(REC_KEY).filter(n => n !== b.n)].slice(0, 5));
+  syncFav();
+};
 })();
 </script>
 </body>
