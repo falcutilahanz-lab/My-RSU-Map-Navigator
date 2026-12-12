@@ -1041,6 +1041,8 @@
   <!-- 6. Footer -->
   <footer class="site-footer">
     <div class="container footer-inner">
+      <div class="footer-brand">GABAY RSU &middot; Created by Hanz_Lenard Taborete</div>
+      <div class="footer-copy">&copy; <span id="copyright-year">2026</span> GABAY RSU. All rights reserved.</div>
     </div>
   </footer>
 
@@ -1220,10 +1222,30 @@
     // Initialization
     // =========================================================================
     document.addEventListener("DOMContentLoaded", () => {
+      function trackApkDownload() {
+        if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
+        try {
+          fetch(`${SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/downloads`, {
+            method: "POST",
+            keepalive: true,
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+              "Content-Type": "application/json",
+              Prefer: "return=minimal"
+            },
+            body: JSON.stringify({
+              app_version: "2.0",
+              source: "website"
+            })
+          }).catch(() => {});
+        } catch (_err) {}
+      }
+
       // Wire APK_URL to all download links
       document.querySelectorAll(".js-apk-link").forEach((link) => {
         link.setAttribute("href", APK_URL);
         link.addEventListener("click", () => {
+          trackApkDownload();
           showToast("Starting GABAY RSU APK download...");
         });
       });
