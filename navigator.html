@@ -751,15 +751,6 @@ input.bg-sw::-webkit-color-swatch{border:0;border-radius:50%}
             <div style="font:500 11.5px/1.3 inherit;color:var(--mut)">App Creator &amp; Developer</div>
           </div>
         </div>
-        <div style="display:flex;align-items:center;gap:10px;margin-top:2px">
-          <div style="width:36px;height:36px;border-radius:10px;background:#dcfce7;color:#15803d;display:flex;align-items:center;justify-content:center;flex:0 0 auto">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          </div>
-          <div>
-            <div style="font:700 13.5px/1.2 inherit;color:var(--ink)">Angelyn Merano</div>
-            <div style="font:500 11.5px/1.3 inherit;color:var(--mut)">Designed the Icon Logo</div>
-          </div>
-        </div>
       </div>
     </div>
   </div>
@@ -1797,7 +1788,7 @@ function drawT(t) {
 }
 function drawEnts() {
   S.B.forEach(b => {
-    if (RV.k < 1) return;
+    if (RV.k < 1 || b !== destB) return;
     enAllN(b).forEach(({p:e, dir}) => {
       const q = rsc(e), r = Math.max(5, Math.min(RV.k * 1.1, 9));
       const fc = dir === 'out' ? '#ea580c' : dir === 'both' ? '#0284c7' : '#16a34a';
@@ -1882,20 +1873,24 @@ function drawStaticLive() {
     const showAll = labelMode === 'all';
     const placed = [];
     const focus = showAll ? null : labelFocus();
-    lab.sort((a, b) => b.a - a.a).forEach(l => {
+    const LANDMARK = /quadrangle|admin|library|canteen|registrar|gate/i;
+    const key = l => showAll ? false : LANDMARK.test(l.t);
+    lab.sort((a, b) => (key(b) - key(a)) || b.a - a.a).forEach(l => {
+      const t = showAll ? l.t : l.t.replace(/\s*\[\d+F\]/i, '').replace(/\s*\([^)]{11,}\)/, '') || l.t;
+      if (!showAll && l.y < 125) return;       // keep clear of the search bar and chips
       if (focus) {
         if (l.b === destB) return;               // destination already has its own green pill
         if (!focus.has(l.b)) return;             // hide names that don't matter right now
       } else if (!showAll) {
-        if (l.a < 900 && RV.k < 2.5) return;
-        if (l.a < 300 && RV.k < 1.2) return;
+        if (!key(l) && l.a < 900 && RV.k < 2.5) return;
+        if (!key(l) && l.a < 300 && RV.k < 1.2) return;
       }
       g.font = '600 12px system-ui,sans-serif';
-      const w = txtW(l.t) + 14;
-      if (!showAll && l.a < w * 14 * .5 && l.a < 2500) return;
+      const w = txtW(t) + 14;
+      if (!showAll && !key(l) && l.a < w * 14 * .5 && l.a < 2500) return;
       const r = [l.x - w / 2, l.y - 9.5, w, 19];
       if (!showAll && placed.some(q => r[0] < q[0] + q[2] && r[0] + r[2] > q[0] && r[1] < q[1] + q[3] && r[1] + r[3] > q[1])) return;
-      placed.push(pill(l.t, l.x, l.y, l.c));
+      placed.push(pill(t, l.x, l.y, l.c));
     });
   }
   drawEnts();
@@ -3013,7 +3008,11 @@ function startBrowserGPS() {
     },
     err => {
       if (nativeActive || isSim) return;
-      if (err.code === 1) showBanner('Location permission denied. Tap the pin button to set a test location.', 'warn');
+      if (err.code === 1) {
+        showBanner('Location is off. Tap the pin button to set a test location.', 'warn');
+        const msg = $('#bannerTxt').textContent;
+        setTimeout(() => { if ($('#bannerTxt').textContent === msg) hideBanner(); }, 5000);
+      }
       else if (err.code === 2 || err.code === 3) showBanner('GPS signal unavailable. You can set a test location.', 'warn');
     },
     {enableHighAccuracy:true, maximumAge:0, timeout:10000}
@@ -3981,15 +3980,6 @@ function renderMV() {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(it.lbl, it.an[0], it.an[1] + .5);
-  });
-
-  enAll(b).forEach(en => {
-    if (mv.fi === 0) {
-      const q = toS(en);
-      ctx.beginPath(); ctx.arc(q[0], q[1], 7, 0, 7);
-      ctx.fillStyle = '#16a34a'; ctx.fill();
-      ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
-    }
   });
 
   // Stairs / Floor connection indicator for multi-floor buildings
