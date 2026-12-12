@@ -3,6 +3,8 @@ package com.campus.navigator;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.hardware.GeomagneticField;
 import android.hardware.Sensor;
@@ -10,12 +12,17 @@ import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.location.Location;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -34,9 +41,17 @@ import com.google.android.gms.location.LocationResult;
 import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.location.Priority;
 
-/** Offline campus navigator: WebView + bundled map, GPS from Fused Location, heading from the rotation-vector sensor. */
+/**
+ * GABAY RSU MainActivity:
+ * - Loads live GitHub Pages URL when online (auto-updates map & UI), falls back to bundled assets offline.
+ * - Registers AndroidGps + AndroidTts (Voice Guide) bridges.
+ */
 public class MainActivity extends Activity implements SensorEventListener {
+    private static final String LIVE_URL = "https://falcutilahanz-lab.github.io/My-RSU-Map-Navigator/navigator.html?map=campus-layout.json";
+    private static final String OFFLINE_URL = "https://appassets.androidplatform.net/assets/navigator.html?map=campus-layout.json";
+
     private WebView wv;
+    private TtsBridge tts;
     private FusedLocationProviderClient fused;
     private LocationCallback cb;
     private SensorManager sm;
@@ -45,6 +60,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private long lastHeadingMs = 0;
     private float lastSentHeading = -999f;
     private boolean gpsRunning = false;
+    private boolean fellBackOffline = false;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override protected void onCreate(Bundle b) {
@@ -55,26 +71,65 @@ public class MainActivity extends Activity implements SensorEventListener {
         WebSettings s = wv.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         wv.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         wv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+
         final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this)).build();
         wv.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
-                return loader.shouldInterceptRequest(r.getUrl());
+                Uri u = r.getUrl();
+                if (u != null && "appassets.androidplatform.net".equals(u.getHost())) {
+                    return loader.shouldInterceptRequest(u);
+                }
+                return super.shouldInterceptRequest(v, r);
+            }
+
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                if (u != null && ("github.com".equals(u.getHost()) || "objects.githubusercontent.com".equals(u.getHost()))) {
+                    startActivity(new Intent(Intent.ACTION_VIEW, u));
+                    return true;
+                }
+                return false;
+            }
+
+            @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError err) {
+                if (r != null && r.isForMainFrame() && !fellBackOffline) {
+                    fellBackOffline = true;
+                    v.loadUrl(OFFLINE_URL);
+                }
             }
         });
-        // Tells the page that Android supplies the GPS (so it skips the browser GPS).
+
+        // Tells the page that Android supplies GPS & native TextToSpeech.
         wv.addJavascriptInterface(new Object() { @JavascriptInterface public boolean on() { return true; } }, "AndroidGps");
-        wv.loadUrl("https://appassets.androidplatform.net/assets/navigator.html?map=campus-layout.json");
+        tts = new TtsBridge(this);
+        wv.addJavascriptInterface(tts, "AndroidTts");
+
+        wv.loadUrl(isOnline() ? LIVE_URL : OFFLINE_URL);
 
         fused = LocationServices.getFusedLocationProviderClient(this);
         sm = (SensorManager) getSystemService(SENSOR_SERVICE);
         rot = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
         if (!granted()) ActivityCompat.requestPermissions(this, new String[]{
                 Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 1);
+    }
+
+    private boolean isOnline() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return true;
+            Network net = cm.getActiveNetwork();
+            if (net == null) return false;
+            NetworkCapabilities nc = cm.getNetworkCapabilities(net);
+            return nc != null && nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+        } catch (Exception e) {
+            return true;
+        }
     }
 
     private boolean granted() {
@@ -151,6 +206,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     @Override public void onAccuracyChanged(Sensor sensor, int accuracy) { }
 
     @Override protected void onDestroy() {
+        if (tts != null) tts.shutdown();
         wv.destroy();
         super.onDestroy();
     }
