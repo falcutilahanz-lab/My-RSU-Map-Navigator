@@ -492,6 +492,25 @@ input.bg-sw::-webkit-color-swatch{border:0;border-radius:50%}
 }
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
+<style>
+.fab-col>:not(#compassBtn):not(#locBtn):not(#xToolsBtn):not(.fab-group),.offline-badge:not(.offline){display:none!important}
+#xTools{position:fixed;right:68px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:19;display:flex;flex-direction:column;gap:4px;padding:6px;background:#fff;color:#111827;border-radius:16px;box-shadow:0 8px 24px rgba(15,23,42,.2);transform:translateX(calc(100% + 80px));visibility:hidden;transition:transform .25s,visibility .25s}
+#xTools.open{transform:none;visibility:visible}
+#xTools button{display:flex;align-items:center;gap:10px;padding:9px 14px 9px 10px;border:0;border-radius:10px;background:transparent;color:inherit;font:600 13px system-ui,sans-serif;white-space:nowrap}
+body.has-sheet #xTools{display:none}
+button,#xBox a{transition:transform .08s,filter .08s,background-color .15s;-webkit-tap-highlight-color:transparent}
+button:active:not(:disabled),#xBox a:active{transform:scale(.94);filter:brightness(.88)}
+@media (hover:hover){button:hover:not(:disabled),#xBox a:hover{filter:brightness(.95)}}
+button:focus-visible{outline:3px solid #15803d;outline-offset:2px}
+button.x-active{background:#dcfce7!important;box-shadow:0 0 0 2px #15803d}
+#xBox button:disabled{opacity:.6}
+#scaleBar{opacity:0;transition:opacity .3s}#scaleBar.x-on{opacity:1}
+body .fab-col{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+#xDock{left:0!important;right:0;bottom:0!important;transform:none!important;width:auto!important;max-width:none!important;flex-wrap:nowrap!important;justify-content:space-around!important;background:#fff;border-top:1px solid #e5e7eb;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+#xPinChip{position:fixed;left:10px;bottom:calc(110px + env(safe-area-inset-bottom,0px));z-index:5}
+body.has-sheet #xPinChip{display:none}
+body:not(.has-sheet) .scale-bar{margin-bottom:48px}
+</style>
 </head>
 <body>
 <canvas id="map"></canvas>
@@ -754,8 +773,17 @@ input.bg-sw::-webkit-color-swatch{border:0;border-radius:50%}
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           </div>
           <div>
-            <div style="font:700 13.5px/1.2 inherit;color:var(--ink)">Hanz_Lenard Taborete</div>
+            <div style="font:700 13.5px/1.2 inherit;color:var(--ink)">Hanz Lenard Taborete</div>
             <div style="font:500 11.5px/1.3 inherit;color:var(--mut)">App Creator &amp; Developer</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:2px">
+          <div style="width:36px;height:36px;border-radius:10px;background:#dcfce7;color:#15803d;display:flex;align-items:center;justify-content:center;flex:0 0 auto">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
+          <div>
+            <div style="font:700 13.5px/1.2 inherit;color:var(--ink)">Angelyn Merano</div>
+            <div style="font:500 11.5px/1.3 inherit;color:var(--mut)">Designed App Logo</div>
           </div>
         </div>
       </div>
@@ -816,10 +844,14 @@ input.bg-sw::-webkit-color-swatch{border:0;border-radius:50%}
 <input id="fileInput" type="file" accept=".json,application/json" style="display:none">
 
 <style>
+body.has-sheet #xDock{display:none!important}
 #xPanel{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center}
 #xPanel.show{display:flex}
 #xBox{background:#fff;color:#111827;width:100%;max-width:460px;max-height:75vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
 #xBox h3{margin:0 0 8px}#xBox h4{margin:12px 0 4px;color:#166534}
+#xDock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:5;display:flex;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100% - 130px);gap:8px;white-space:nowrap}
+@media (max-width:460px){#xDock{left:10px;transform:none;gap:5px;justify-content:flex-start;max-width:calc(100% - 70px);bottom:calc(108px + env(safe-area-inset-bottom,0px))}}
+#xBox input{display:block;box-sizing:border-box;width:100%;margin:6px 0;padding:12px;border:1px solid #d1d5db;border-radius:12px;font:inherit}
 #xBox button,#xBox a{display:block;box-sizing:border-box;width:100%;text-align:left;margin:6px 0;padding:12px;border:1px solid #d1d5db;border-radius:12px;background:#f9fafb;color:inherit;font:inherit;text-decoration:none}
 </style>
 <div id="xPanel" role="dialog" aria-modal="true"><div id="xBox"></div></div>
@@ -1899,7 +1931,7 @@ function drawStaticLive() {
         if (l.b === destB) return;               // destination already has its own green pill
         if (!focus.has(l.b)) return;             // hide names that don't matter right now
       } else if (!showAll) {
-        if (!key(l) && l.a < 900 && RV.k < 2.5) return;
+        if (!key(l) && RV.k < 2.5) return;
         if (!key(l) && l.a < 300 && RV.k < 1.2) return;
       }
       g.font = '600 12px system-ui,sans-serif';
@@ -2520,19 +2552,42 @@ function speakText(txt, key) {
   lastSpokenKey = key || txt;
   ttsSay(txt);
 }
-/* Voice: Android app -> native TextToSpeech bridge (window.AndroidTts); browser -> Web Speech API.
-   Android WebView has no speechSynthesis, that's why it said "not supported". */
+/* Voice: Filipino pre-recorded clips (voice/fil/*.mp3) with AndroidTts / Web Speech API fallback. */
+let filAudio = null;
+const FIL_DIR_MAP = {
+  'north':'n', 'north-east':'ne', 'east':'e', 'south-east':'se',
+  'south':'s', 'south-west':'sw', 'west':'w', 'north-west':'nw'
+};
+function filClipKey(t) {
+  const s = String(t || '').trim();
+  if (/^You have arrived at /i.test(s)) return 'arrived';
+  if (/^In \d+ meters, arrive at /i.test(s)) return 'prep_arrive';
+  const hm = s.match(/^Head ([a-z-]+) for \d+ meters$/i);
+  if (hm) return 'head_' + (FIL_DIR_MAP[hm[1].toLowerCase()] || 'n');
+  const pm = s.match(/^In \d+ meters, (.+)$/i);
+  const body = pm ? pm[1] : s;
+  const pre = pm ? 'prep_' : '';
+  if (/make a sharp left/i.test(body)) return pre + 'sharp_left';
+  if (/make a sharp right/i.test(body)) return pre + 'sharp_right';
+  if (/turn left/i.test(body)) return pre + 'turn_left';
+  if (/turn right/i.test(body)) return pre + 'turn_right';
+  if (/bear left/i.test(body)) return pre + 'bear_left';
+  if (/bear right/i.test(body)) return pre + 'bear_right';
+  return null;
+}
 function ttsOk() {
-  return !!(window.AndroidTts && typeof window.AndroidTts.speak === 'function') ||
+  return (voiceLang === 'fil' && typeof Audio !== 'undefined') ||
+         !!(window.AndroidTts && typeof window.AndroidTts.speak === 'function') ||
          ('speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined');
 }
 function ttsStop() {
   try {
+    if (filAudio) { filAudio.pause(); filAudio.currentTime = 0; }
     if (window.AndroidTts && typeof window.AndroidTts.stop === 'function') window.AndroidTts.stop();
     else if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   } catch (e) {}
 }
-/* English direction -> Filipino (spoken only; on-screen text stays English) */
+/* English direction -> Filipino (spoken fallback only; on-screen text stays English) */
 function toFilipino(t) {
   const DIR = {'north':'hilaga', 'north-east':'hilagang-silangan', 'east':'silangan', 'south-east':'timog-silangan',
                'south':'timog', 'south-west':'timog-kanluran', 'west':'kanluran', 'north-west':'hilagang-kanluran'};
@@ -2547,20 +2602,40 @@ function toFilipino(t) {
     .replace(/turn (left|right)/i, (m, s) => 'lumiko sa ' + SIDE(s))
     .replace(/bear (left|right)/i, (m, s) => 'bahagyang lumiko pa' + SIDE(s));
 }
-function ttsSay(txt) {
+function speakTtsFallback(rawTxt, fil) {
   try {
-    const fil = voiceLang === 'fil';
-    if (fil) txt = toFilipino(txt);
+    const txt = fil ? toFilipino(rawTxt) : rawTxt;
     const lang = fil ? 'fil-PH' : 'en-US';
     if (window.AndroidTts && typeof window.AndroidTts.setLanguage === 'function') window.AndroidTts.setLanguage(lang);
     if (window.AndroidTts && typeof window.AndroidTts.speak === 'function') { window.AndroidTts.speak(String(txt)); return; }
+    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return;
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(txt);
     u.rate = 1.02;
     u.lang = lang;
-    const v = window.speechSynthesis.getVoices().find(x => (fil ? /^(fil|tl)([-_]|$)/i : /^en[-_]US/i).test(x.lang));
+    const v = window.speechSynthesis.getVoices().find(x => (fil ? /^(fil|tl)([-_]|$)|filipino|tagalog/i : /^en[-_]US/i).test(x.lang + ' ' + x.name));
     if (v) u.voice = v;
     window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+function ttsSay(txt) {
+  try {
+    const fil = voiceLang === 'fil';
+    if (fil && typeof Audio !== 'undefined') {
+      const clip = filClipKey(txt);
+      if (clip) {
+        ttsStop();
+        const a = new Audio('voice/fil/' + clip + '.mp3');
+        filAudio = a;
+        let fellBack = false;
+        const fallback = () => { if (!fellBack) { fellBack = true; speakTtsFallback(txt, true); } };
+        a.onerror = fallback;
+        const pr = a.play();
+        if (pr && typeof pr.catch === 'function') pr.catch(fallback);
+        return;
+      }
+    }
+    speakTtsFallback(txt, fil);
   } catch (e) {}
 }
 
@@ -4137,7 +4212,7 @@ xPanel.onclick = e => { if (e.target === xPanel) xClose(); };
 const goPlace = b => { xClose(); routeToBuilding(b, true, null); };
 
 function openSaved() {
-  xBox.textContent = '';
+  xBox.textContent = ''; xBox.dataset.view = 'saved';
   xAdd('h3', 'Saved places').insertAdjacentHTML('afterbegin', starIcon(true, 24));
   [['Favorites', FAV_KEY, 'Tap Save on a destination to add it here.'], ['Recent', REC_KEY, 'No recent places yet.']].forEach(([title, key, empty]) => {
     xAdd('h4', title);
@@ -4158,12 +4233,11 @@ const starIcon = (on, size = 18) => `<svg width="${size}" height="${size}" viewB
 const savedChip = document.createElement('button');
 savedChip.type = 'button'; savedChip.className = 'f-chip'; savedChip.onclick = openSaved;
 savedChip.innerHTML = starIcon(true) + 'Saved';
-document.getElementById('filterRow').prepend(savedChip);
 
 const favBtn = document.createElement('button');
 favBtn.type = 'button'; favBtn.className = 'btn-sm';
 document.querySelector('.sheet-actions').prepend(favBtn);
-const syncFav = () => { const on = !!destB && readList(FAV_KEY).includes(destB.n); favBtn.innerHTML = starIcon(on, 16) + (on ? 'Saved' : 'Save'); };
+const syncFav = () => { favBtn.style.display = destB && destB.isPin ? 'none' : ''; const on = !!destB && readList(FAV_KEY).includes(destB.n); favBtn.innerHTML = starIcon(on, 16) + (on ? 'Saved' : 'Save'); };
 favBtn.onclick = e => {
   e.stopPropagation();
   if (!destB || !destB.n) return;
@@ -4174,8 +4248,446 @@ favBtn.onclick = e => {
 const baseRoute = routeToBuilding;
 routeToBuilding = function (b, ...rest) {
   baseRoute(b, ...rest);
-  if (b && b.n && destB === b) writeList(REC_KEY, [b.n, ...readList(REC_KEY).filter(n => n !== b.n)].slice(0, 5));
+  if (b && b.n && !b.isPin && destB === b) writeList(REC_KEY, [b.n, ...readList(REC_KEY).filter(n => n !== b.n)].slice(0, 5));
   syncFav();
+};
+/* ===== Meet Up: live location (Firebase) ===== */
+const FB_CONFIG = {
+  apiKey: "AIzaSyCIdaG3SxhmR4cjxfCiJtZXaq906M3UuqI",
+  authDomain: "gabay-rsu.firebaseapp.com",
+  databaseURL: "https://gabay-rsu-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "gabay-rsu",
+  appId: "1:110008414590:web:7181ab14fc7ac0d58ac32f"
+};
+const MEET_MS = 30 * 60 * 1000;
+let fb = null, meet = null, myFix = null, joining = false;
+
+async function loadFirebase() {
+  if (fb) return fb;
+  const url = n => `https://www.gstatic.com/firebasejs/10.12.2/firebase-${n}.js`;
+  const [core, auth, db] = await Promise.all(['app', 'auth', 'database'].map(n => import(url(n))));
+  const app = core.initializeApp(FB_CONFIG);
+  const user = (await auth.signInAnonymously(auth.getAuth(app))).user;
+  fb = { db, base: db.getDatabase(app), uid: user.uid };
+  return fb;
+}
+const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), n => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n % 32]).join('');
+
+function sendMine(force) {
+  if (!meet || !myFix || (!force && Date.now() - meet.sent < 3000)) return;
+  meet.sent = Date.now();
+  const data = { name: meet.name, lat: myFix.lat, lng: myFix.lng, t: fb.db.serverTimestamp() };
+  if (meet.spot) data.spot = meet.spot;
+  fb.db.set(meet.me, data).catch(() => showBanner('Could not share your location.', 'warn'));
+}
+
+/* remembered on this device, still editable */
+const readName = () => { try { return localStorage.getItem('gabay_name') || ''; } catch (e) { return ''; } };
+const saveName = n => { try { localStorage.setItem('gabay_name', n.trim()); } catch (e) {} };
+async function startMeet(code, name) {
+  code = (code || newCode()).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length !== 10) { showBanner('The code must be 10 characters.', 'warn'); return; }
+  if (joining || meet) return;
+  joining = true;
+  try {
+    await loadFirebase();
+    const me = fb.db.ref(fb.base, `rooms/${code}/members/${fb.uid}`);
+    await fb.db.onDisconnect(me).remove();
+    meet = { code, name: (name || 'Friend').slice(0, 20), me, others: [], spot: '', sent: 0 };
+    meet.off = fb.db.onValue(fb.db.ref(fb.base, `rooms/${code}/members`), snap => {
+      if (!meet) return;
+      meet.others = Object.entries(snap.val() || {}).filter(([id]) => id !== fb.uid).map(([, m]) => m);
+      reqOv();
+      if (xPanel.classList.contains('show') && xBox.dataset.view === 'meet') openMeet();
+    }, () => showBanner('Meet Up connection was refused.', 'warn'));
+    meet.timer = setTimeout(stopMeet, MEET_MS);
+    if (!myFix) document.getElementById('locBtn').click();
+    sendMine(true);
+    openMeet();
+  } catch (e) {
+    showBanner('Meet Up needs internet. Please try again.', 'warn');
+  } finally { joining = false; }
+}
+
+function stopMeet() {
+  if (!meet) return;
+  clearTimeout(meet.timer);
+  meet.off();
+  fb.db.remove(meet.me).catch(() => {});
+  meet = null;
+  reqOv(); xClose();
+  showBanner('Location sharing stopped.', 'warn');
+}
+
+function shareMeet() {
+  const link = pinBase ? `${pinBase}?meet=${meet.code}` : '';
+  const text = `Meet me on GABAY RSU. Code: ${meet.code}${link ? '\n' + link : ''}`;
+  if (window.AndroidShare) window.AndroidShare.share(text);
+  else if (navigator.share) navigator.share({ text }).catch(() => {});
+  else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => showBanner('Invite copied.', 'warn'));
+}
+
+function openMeet(prefill = '') {
+  const typed = xBox.dataset.view === 'meet' ? [...xBox.querySelectorAll('input')].map(i => i.value) : [];
+  xBox.textContent = ''; xBox.dataset.view = 'meet';
+  xAdd('h3', 'Meet Up');
+  if (!meet) {
+    xAdd('p', 'Your live location is shared with anyone who has the code, for up to 30 minutes.');
+    const name = xAdd('input'); name.placeholder = 'Your name'; name.value = typed[0] ?? readName(); name.maxLength = 20; name.oninput = () => saveName(name.value);
+    const code = xAdd('input'); code.placeholder = "Friend's code (to join)"; code.value = prefill || typed[1] || '';
+    xAdd('button', 'Create new code', () => startMeet('', name.value));
+    xAdd('button', 'Join with code', () => code.value ? startMeet(code.value, name.value) : code.focus());
+  } else {
+    xAdd('h4', 'Code: ' + meet.code);
+    xAdd('p', myFix ? 'You are sharing your location.' : 'Waiting for your GPS...');
+    xAdd('button', 'Send invite', shareMeet);
+    if (!meet.others.length) xAdd('p', 'Waiting for your friend to join...');
+    meet.others.forEach(m => {
+      xAdd('button', 'Find ' + m.name + ' on map', () => {
+        const p = toXY(m.lat, m.lng);
+        xClose(); followMode = false; V.x = W / 2 - p[0] * V.k; V.y = H / 2 - p[1] * V.k; reqRender();
+      });
+      const b = m.spot && places().find(x => x.n === m.spot);
+      if (b) xAdd('button', `${m.name} wants to meet at ${b.n}. Go there`, () => goPlace(b));
+    });
+    if (destB && destB.n && !destB.isPin) xAdd('button', 'Set meeting spot: ' + destB.n, () => { meet.spot = destB.n; sendMine(true); showBanner('Meeting spot sent.', 'warn'); });
+    xAdd('button', 'Stop sharing', stopMeet);
+  }
+  xAdd('button', 'Close', xClose);
+  xPanel.classList.add('show');
+}
+
+const basePosition = handlePosition;
+handlePosition = function (lat, lng, acc, heading, simulated, ...rest) {
+  basePosition(lat, lng, acc, heading, simulated, ...rest);
+  if (!simulated) { myFix = { lat, lng }; sendMine(); }
+};
+/* keeps sending while standing still */
+setInterval(() => sendMine(), 20000);
+
+const baseArrow = drawUserArrow;
+drawUserArrow = function () {
+  baseArrow();
+  if (!meet) return;
+  meet.others.forEach(m => {
+    const [x, y] = sc(toXY(m.lat, m.lng));
+    g.save();
+    g.beginPath(); g.arc(x, y, 9, 0, 7); g.fillStyle = '#2563eb'; g.fill();
+    g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke();
+    g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.strokeText(m.name, x, y - 15);
+    g.fillStyle = '#1e3a8a'; g.fillText(m.name, x, y - 15);
+    g.restore();
+  });
+};
+
+const meetChip = document.createElement('button');
+meetChip.type = 'button'; meetChip.className = 'f-chip'; meetChip.textContent = 'Meet Up';
+meetChip.onclick = () => openMeet();
+/* dalawang pin na magkaharap = Meet Up */
+const pinPath = (x, fill) => `<path d="M${x} 27s-7-7-7-13a7 7 0 0 1 14 0c0 6-7 13-7 13Z" fill="${fill}"/><circle cx="${x}" cy="14" r="2.600" fill="#fff"/>`;
+meetChip.innerHTML = `<svg width="20" height="20" viewBox="0 0 32 32" aria-hidden="true" style="vertical-align:-4px;margin-right:2px">${pinPath(9, '#15803d')}${pinPath(23, '#d97706')}<path d="M11 5q5-4 10 0" fill="none" stroke="#15803d" stroke-width="2" stroke-linecap="round" stroke-dasharray="1 4"/></svg>Meet Up`;
+const dock = document.createElement('div');
+dock.id = 'xDock';
+dock.append(savedChip, meetChip);
+document.body.appendChild(dock);
+
+const invited = new URLSearchParams(location.search).get('meet');
+if (invited) openMeet(invited);
+/* ===== Share my location (one-time pin) ===== */
+let pin = null; // {lat, lng} received from a friend
+const PIN_RE = /[?&]pin=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/;
+const PUBLIC_URL = 'https://falcutilahanz-lab.github.io/My-RSU-Map-Navigator/navigator.html';
+/* inside the Android app's offline copy, links must still point to the public site */
+const pinBase = location.hostname === 'appassets.androidplatform.net' ? PUBLIC_URL
+  : /^https?:/.test(location.protocol) ? location.origin + location.pathname : '';
+
+function sendLocation(lat, lng) {
+  if (!pinBase) { showBanner('Sharing a link needs the app to be hosted online.', 'warn'); return; }
+  const url = `${pinBase}?pin=${lat.toFixed(6)},${lng.toFixed(6)}`;
+  const text = 'Here is my location (GABAY RSU):\n' + url;
+  const manual = () => {
+    xBox.textContent = ''; xBox.dataset.view = 'pin';
+    xAdd('h3', 'Copy this and send it');
+    const i = xAdd('input'); i.value = text.replace('\n', ' '); i.readOnly = true; i.onclick = () => i.select();
+    xAdd('button', 'Close', xClose);
+    xPanel.classList.add('show');
+  };
+  if (window.AndroidShare) window.AndroidShare.share(text);
+  else if (navigator.share) navigator.share({ text }).catch(e => { if (e.name !== 'AbortError') manual(); });
+  else manual();
+}
+function shareLocation() {
+  if (myFix) return sendLocation(myFix.lat, myFix.lng);
+  if (!navigator.geolocation) return showBanner('GPS is not available.', 'warn');
+  showBanner('Getting your location...', 'warn');
+  navigator.geolocation.getCurrentPosition(
+    p => { myFix = { lat: p.coords.latitude, lng: p.coords.longitude }; showBanner('Location found. Tap Share again.', 'warn'); },
+    () => showBanner('Please allow location access.', 'warn'),
+    { enableHighAccuracy: true, timeout: 15000 });
+}
+
+function focusPin() {
+  const p = toXY(pin.lat, pin.lng);
+  followMode = false; V.x = W / 2 - p[0] * V.k; V.y = H / 2 - p[1] * V.k; reqRender(); reqOv();
+}
+function openPin() {
+  xBox.textContent = ''; xBox.dataset.view = 'pin';
+  xAdd('h3', 'Shared location');
+  xAdd('p', 'This is where your friend was when the link was sent.');
+  xAdd('button', 'Directions', () => {
+    const [x, y] = toXY(pin.lat, pin.lng);
+    const target = nB({ n: 'Shared location', pts: [[x - 1, y - 1], [x + 1, y - 1], [x + 1, y + 1], [x - 1, y + 1]] });
+    target.isPin = true;
+    goPlace(target);
+  });
+  xAdd('button', 'Show on map', () => { xClose(); focusPin(); });
+  xAdd('button', 'Remove pin', () => { pin = null; pinChip.remove(); xClose(); reqOv(); });
+  xAdd('button', 'Close', xClose);
+  xPanel.classList.add('show');
+}
+const pinChip = document.createElement('button');
+pinChip.type = 'button'; pinChip.className = 'f-chip'; pinChip.textContent = '📍 Friend'; pinChip.onclick = openPin;
+
+/* waits until the campus map is loaded before placing the pin */
+function receivePin(match) {
+  const lat = +match[1], lng = +match[2];
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return;
+  pin = { lat, lng };
+  let tries = 0;
+  const wait = setInterval(() => {
+    if (!S.B.length && ++tries < 50) return;
+    clearInterval(wait);
+    document.body.appendChild(pinChip); focusPin(); openPin();
+  }, 200);
+}
+
+const arrowWithMeet = drawUserArrow;
+drawUserArrow = function () {
+  arrowWithMeet();
+  if (!pin) return;
+  const [x, y] = sc(toXY(pin.lat, pin.lng));
+  g.save();
+  g.translate(x, y);
+  g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-4, -8, -12, -14, -12, -22); g.arc(0, -22, 12, Math.PI, 0); g.bezierCurveTo(12, -14, 4, -8, 0, 0);
+  g.fillStyle = '#dc2626'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
+  g.beginPath(); g.arc(0, -22, 4.5, 0, 7); g.fillStyle = '#fff'; g.fill();
+  g.restore();
+};
+
+const shareChip = document.createElement('button');
+shareChip.type = 'button'; shareChip.className = 'f-chip'; shareChip.textContent = '📤 Share';
+shareChip.setAttribute('aria-label', 'Share my location'); shareChip.onclick = shareLocation;
+
+/* pasting a shared link into the search bar also works */
+const searchBox = document.querySelector('input[placeholder^="Search campus"]');
+searchBox.addEventListener('input', () => {
+  const m = searchBox.value.match(PIN_RE);
+  if (!m) return;
+  searchBox.value = ''; searchBox.blur();
+  searchBox.dispatchEvent(new Event('input'));
+  receivePin(m);
+});
+const linked = location.search.match(PIN_RE);
+if (linked) receivePin(linked);
+/* ===== Minimal interface: map first ===== */
+document.getElementById('xDock').remove();
+const bar = document.createElement('nav');
+bar.id = 'xDock';
+const exploreChip = document.createElement('button');
+exploreChip.type = 'button'; exploreChip.className = 'f-chip'; exploreChip.textContent = '🧭 Explore';
+exploreChip.onclick = () => { xClose(); document.getElementById('zf').click(); };
+bar.append(exploreChip, savedChip, meetChip);
+document.body.appendChild(bar);
+/* the received-pin button floats above the bar */
+pinChip.id = 'xPinChip';
+const prependPin = () => document.body.appendChild(pinChip);
+if (pin) prependPin();
+
+/* Share now lives inside Meet Up */
+const meetBase = openMeet;
+openMeet = function (prefill) {
+  meetBase(prefill);
+  const b = xAdd('button', 'Share my location (one time)', shareLocation);
+  xBox.insertBefore(b, xBox.lastElementChild.previousElementSibling);
+};
+meetChip.onclick = () => openMeet();
+
+/* slide-out tools under the compass */
+const icon = d => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const toolsBtn = document.createElement('button');
+toolsBtn.type = 'button'; toolsBtn.id = 'xToolsBtn'; toolsBtn.className = 'fab';
+toolsBtn.setAttribute('aria-label', 'Map tools');
+toolsBtn.innerHTML = icon('<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="#fff"/><circle cx="15" cy="12" r="2" fill="#fff"/><circle cx="9" cy="17" r="2" fill="#fff"/>');
+document.getElementById('compassBtn').after(toolsBtn);
+const tools = document.createElement('div');
+tools.id = 'xTools';
+document.body.appendChild(tools);
+const tool = (label, d, fn) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.innerHTML = icon(d) + `<span>${label}</span>`;
+  b.onclick = e => { e.stopPropagation(); tools.classList.remove('open'); fn(); };
+  tools.appendChild(b);
+};
+const press = id => () => document.getElementById(id).click();
+tool('Fit campus', '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', press('zf'));
+tool('Refresh location', '<path d="M20 12a8 8 0 1 1-2.300-5.700M20 4v5h-5"/>', press('refreshLocBtn'));
+tool('Test location', '<path d="M12 22s7-6.200 7-12a7 7 0 0 0-14 0c0 5.800 7 12 7 12z"/><circle cx="12" cy="10" r="2.500"/>', press('simBtn'));
+tool('Remove test', '<path d="M6 6l12 12M18 6L6 18"/>', () => clearTestLocation());
+tool('Download map', '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>', () => {
+  let data = null;
+  try { data = localStorage.getItem('cmb_nav_map'); } catch (e) {}
+  if (!data) return showBanner('No saved map in this browser.', 'warn');
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+  link.download = 'campus-layout.json';
+  document.body.appendChild(link); link.click(); link.remove();
+});
+toolsBtn.onclick = e => { e.stopPropagation(); tools.classList.toggle('open'); };
+document.addEventListener('pointerdown', e => { if (!tools.contains(e.target) && !toolsBtn.contains(e.target)) tools.classList.remove('open'); }, true);
+
+/* scale appears only while zooming */
+const scaleEl = document.getElementById('scaleBar'), scaleTxt = document.getElementById('scaleLbl'), scaleLn = document.getElementById('scaleLine');
+let lastScale = '', scaleTimer;
+new MutationObserver(() => {
+  const now = scaleTxt.textContent + scaleLn.style.width;
+  if (now === lastScale) return;
+  lastScale = now;
+  scaleEl.classList.add('x-on');
+  clearTimeout(scaleTimer);
+  scaleTimer = setTimeout(() => scaleEl.classList.remove('x-on'), 1500);
+}).observe(scaleEl, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['style'] });
+/* ===== Press feedback, active state, loading text ===== */
+const markActive = () => {
+  const view = xPanel.classList.contains('show') ? xBox.dataset.view : '';
+  savedChip.classList.toggle('x-active', view === 'saved');
+  meetChip.classList.toggle('x-active', view === 'meet');
+  toolsBtn.classList.toggle('x-active', tools.classList.contains('open'));
+};
+const watch = new MutationObserver(markActive);
+[xPanel, tools].forEach(el => watch.observe(el, { attributes: true }));
+watch.observe(xBox, { attributes: true });
+
+const showBusy = (btn, text) => {
+  if (!btn) return () => {};
+  const old = btn.textContent;
+  btn.textContent = text; btn.disabled = true;
+  return () => { btn.textContent = old; btn.disabled = false; };
+};
+const startBase = startMeet;
+startMeet = async function (code, name) {
+  const btn = document.activeElement && xBox.contains(document.activeElement) ? document.activeElement : null;
+  const done = showBusy(btn, 'Connecting...');
+  try { await startBase(code, name); } finally { done(); }
+};
+/* ===== Walls and one-way gates: enter only through entrances, leave only through exits ===== */
+function wallHits(pts) {
+  let n = 0;
+  for (let k = 1; k < pts.length; k++)
+    for (const r of S.R) {
+      if (r.t !== 'wall') continue;
+      for (const P of (r._pieces || [r.pts]))
+        for (let i = 1; i < P.length; i++) if (segX(pts[k - 1], pts[k], P[i - 1], P[i])) n++;
+    }
+  return n;
+}
+/* gate centre, unit normal of its wall, and which way along that normal is inside campus */
+function gateFrame(gate) {
+  const [p0, p1] = gate.pts, c = gate._gc;
+  const dx = p1[0] - p0[0], dy = p1[1] - p0[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+  const all = S.B.flatMap(b => b.pts);
+  const mx = all.reduce((s, p) => s + p[0], 0) / (all.length || 1), my = all.reduce((s, p) => s + p[1], 0) / (all.length || 1);
+  const inward = (mx - c[0]) * nx + (my - c[1]) * ny >= 0 ? 1 : -1;
+  return { c, nx, ny, inward, ux: dx / l, uy: dy / l, half: l / 2 };
+}
+/* is a point inside the walled campus? rays in 8 directions vote, so a small gap in the wall is tolerated */
+function insideCampus(p) {
+  const blocks = [];
+  for (const r of S.R) if (r.t === 'wall') for (const P of (r._pieces || [r.pts])) for (let i = 1; i < P.length; i++) blocks.push([P[i - 1], P[i]]);
+  for (const g of (S.GT || [])) { const [a, b, c, d] = g.pts; blocks.push([[(a[0] + d[0]) / 2, (a[1] + d[1]) / 2], [(b[0] + c[0]) / 2, (b[1] + c[1]) / 2]]); }
+  let votes = 0;
+  for (let k = 0; k < 8; k++) {
+    const t = k * Math.PI / 4 + .137, q = [p[0] + Math.cos(t) * 1e5, p[1] + Math.sin(t) * 1e5];
+    if (blocks.filter(([a, b]) => segX(p, q, a, b)).length % 2) votes++;
+  }
+  return votes > 4;
+}
+/* counts trips that go the wrong way through a one-way gate */
+function wrongWay(pts) {
+  let n = 0;
+  for (const gate of (S.GT || [])) {
+    if (gate._gdir !== 'in' && gate._gdir !== 'out') continue;
+    const f = gateFrame(gate);
+    let last = 0;
+    for (const p of pts) {
+      const along = (p[0] - f.c[0]) * f.ux + (p[1] - f.c[1]) * f.uy, depth = ((p[0] - f.c[0]) * f.nx + (p[1] - f.c[1]) * f.ny) * f.inward;
+      if (Math.abs(along) > f.half + 2) { if (Math.abs(depth) > 1) last = 0; continue; }
+      const side = depth > .5 ? 1 : depth < -.5 ? -1 : 0;
+      if (side && last && side !== last && gate._gdir === (side > 0 ? 'out' : 'in')) n++;
+      if (side) last = side;
+    }
+  }
+  return n;
+}
+/* shortest walk on one side of the walls, bending around wall corners */
+function walkAround(from, to) {
+  const blocks = [];
+  for (const r of S.R) if (r.t === 'wall') for (const P of (r._pieces || [r.pts])) for (let i = 1; i < P.length; i++) blocks.push([P[i - 1], P[i]]);
+  /* gate openings are blocked too, so this walk never slips inside */
+  for (const g of (S.GT || [])) { const [a, b, c, d] = g.pts; blocks.push([[(a[0] + d[0]) / 2, (a[1] + d[1]) / 2], [(b[0] + c[0]) / 2, (b[1] + c[1]) / 2]]); }
+  /* each wall segment is stretched a little so a path cannot squeeze through a corner */
+  const long = blocks.map(([c, d]) => { const l = Math.hypot(d[0] - c[0], d[1] - c[1]) || 1, x = (d[0] - c[0]) / l * .6, y = (d[1] - c[1]) / l * .6; return [[c[0] - x, c[1] - y], [d[0] + x, d[1] + y]]; });
+  const clear = (a, b) => !long.some(([c, d]) => segX(a, b, c, d));
+  if (clear(from, to)) return [from, to];
+  const nodes = [from, to];
+  for (const [a, b] of blocks) for (const p of [a, b])
+    for (const [x, y] of [[3, 3], [3, -3], [-3, 3], [-3, -3]]) {
+      const q = [p[0] + x, p[1] + y];
+      if (!nodes.some(n => Math.hypot(n[0] - q[0], n[1] - q[1]) < 2)) nodes.push(q);
+    }
+  const cost = nodes.map(() => Infinity), prev = [], done = [];
+  cost[0] = 0;
+  for (;;) {
+    let u = -1;
+    for (let i = 0; i < nodes.length; i++) if (!done[i] && cost[i] < Infinity && (u < 0 || cost[i] < cost[u])) u = i;
+    if (u < 0) return null;
+    if (u === 1) break;
+    done[u] = true;
+    for (let v = 1; v < nodes.length; v++) {
+      const c = cost[u] + Math.hypot(nodes[v][0] - nodes[u][0], nodes[v][1] - nodes[u][1]);
+      if (!done[v] && c < cost[v] && clear(nodes[u], nodes[v])) { cost[v] = c; prev[v] = u; }
+    }
+  }
+  const path = [];
+  for (let i = 1; i !== undefined; i = prev[i]) path.unshift(nodes[i]);
+  return path;
+}
+const directGateRoute = gateRoute;
+gateRoute = function (from, to, destBld) {
+  /* some routes start at the nearest road, so add the walk from the user (the dashed line) before checking */
+  const joined = (a, r) => r && r.ok && Math.hypot(r.pts[0][0] - a[0], r.pts[0][1] - a[1]) > .5 ? [a, ...r.pts] : r && r.pts;
+  const res = directGateRoute(from, to, destBld);
+  const faults = pts => wallHits(pts) + wrongWay(pts);
+  if (!res || !res.ok || !faults(joined(from, res))) return res;
+  const span = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const length = pts => pts.reduce((sum, p, i) => i ? sum + span(pts[i - 1], p) : 0, 0);
+  let best = null;
+  for (const gate of (S.GT || [])) {
+    const f = gateFrame(gate);
+    const entering = !insideCampus(from);
+    if (gate._gdir === (entering ? 'out' : 'in')) continue;
+    const side = entering ? -f.inward : f.inward;
+    const near = [f.c[0] + f.nx * side * 4, f.c[1] + f.ny * side * 4], far = [f.c[0] - f.nx * side * 4, f.c[1] - f.ny * side * 4];
+    const rest = directGateRoute(far, to, destBld);
+    if (!rest || !rest.ok) continue;
+    const road = directGateRoute(from, near, null);
+    const lead = road && road.ok && !faults(joined(from, road)) ? joined(from, road) : walkAround(from, near) || [from, near];
+    const pts = [...lead, ...joined(far, rest)];
+    const score = length(pts) + faults(pts) * 1000;
+    if (!best || score < best.score) best = { score, pts, rest, first: span(lead[0], lead[1]) };
+  }
+  if (!best || faults(best.pts) >= faults(joined(from, res))) return res;
+  /* dashed line runs from the user to the second point, never straight across a wall */
+  return { ...best.rest, pts: best.pts.slice(1), len: length(best.pts), snapFrom: { ...best.rest.snapFrom, q: best.pts[1], d: best.first }, conn: [best.first, best.rest.conn[1]] };
 };
 })();
 </script>
