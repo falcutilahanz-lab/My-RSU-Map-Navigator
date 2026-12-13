@@ -5,6 +5,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentSender;
 import android.content.pm.PackageManager;
 import android.hardware.GeomagneticField;
 import android.hardware.Sensor;
@@ -34,11 +35,13 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.webkit.WebViewAssetLoader;
 
+import com.google.android.gms.common.api.ResolvableApiException;
 import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationCallback;
 import com.google.android.gms.location.LocationRequest;
 import com.google.android.gms.location.LocationResult;
 import com.google.android.gms.location.LocationServices;
+import com.google.android.gms.location.LocationSettingsRequest;
 import com.google.android.gms.location.Priority;
 
 /**
@@ -61,6 +64,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private float lastSentHeading = -999f;
     private boolean gpsRunning = false;
     private boolean fellBackOffline = false;
+    private boolean askedAccuracy = false;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override protected void onCreate(Bundle b) {
@@ -68,6 +72,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         wv = new WebView(this);
         setContentView(wv);
+        wv.setBackgroundColor(0x00000000); // splash stays visible until the page is drawn
         WebSettings s = wv.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -109,6 +114,15 @@ public class MainActivity extends Activity implements SensorEventListener {
         wv.addJavascriptInterface(new Object() { @JavascriptInterface public boolean on() { return true; } }, "AndroidGps");
         tts = new TtsBridge(this);
         wv.addJavascriptInterface(tts, "AndroidTts");
+        // Lets the page open the phone's share menu (Messenger, SMS, ...).
+        wv.addJavascriptInterface(new Object() {
+            @JavascriptInterface public void share(final String text) {
+                runOnUiThread(() -> {
+                    Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
+                    startActivity(Intent.createChooser(send, "Share with"));
+                });
+            }
+        }, "AndroidShare");
 
         wv.loadUrl(isOnline() ? LIVE_URL : OFFLINE_URL);
 
@@ -145,6 +159,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     @SuppressLint("MissingPermission")
     private void startGps() {
         if (gpsRunning || !granted()) return;
+        askLocationAccuracy();
         LocationRequest req = new LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 1000)
                 .setMinUpdateIntervalMillis(500).build();
         cb = new LocationCallback() {
@@ -161,6 +176,22 @@ public class MainActivity extends Activity implements SensorEventListener {
         };
         fused.requestLocationUpdates(req, cb, Looper.getMainLooper());
         gpsRunning = true;
+    }
+
+    /** Shows the system "Turn on Location Accuracy" popup, once per app launch and only if needed. */
+    private void askLocationAccuracy() {
+        if (askedAccuracy) return; // the popup pauses/resumes the activity, so do not ask again
+        askedAccuracy = true;
+        LocationRequest req = new LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 1000).build();
+        LocationServices.getSettingsClient(this)
+                .checkLocationSettings(new LocationSettingsRequest.Builder().addLocationRequest(req).build())
+                .addOnFailureListener(e -> {
+                    if (e instanceof ResolvableApiException) {
+                        try {
+                            ((ResolvableApiException) e).startResolutionForResult(this, 1001);
+                        } catch (IntentSender.SendIntentException ignored) { }
+                    }
+                });
     }
 
     private void stopGps() {
