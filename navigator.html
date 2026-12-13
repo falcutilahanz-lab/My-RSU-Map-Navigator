@@ -3749,7 +3749,7 @@ async function checkAppUpdate() {
     const data = await res.json();
     if (data && isNewerVer(data.version, APP_VERSION)) {
       const url = data.apkUrl || 'https://github.com/falcutilahanz-lab/My-RSU-Map-Navigator/releases/latest';
-      showBanner(`Update available (v${data.version})! Tap Update to download.`, '', 'Update', () => {
+      showBanner(`Update available (v${data.version})! If it won't install, uninstall the old app first.`, '', 'Update', () => {
         window.open(url, '_blank', 'noopener');
       });
     }
