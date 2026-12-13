@@ -905,7 +905,8 @@ const NAV_WALK = ['main','sec','foot','conc'];
 const ZMIN = 0.02, ZMAX = 60, WALK_SPEED_MPM = 78;
 
 let S = {o:{la:12.3965,ln:121.983}, bg:GR[0], gt:'grass', grid:false, B:[], R:[], T:[], GT:[]};
-let V = {x:300, y:300, k:3};
+let V = {x:300, y:300, k:3, rot:0};
+let headingUp = false;
 const SETTINGS_KEY = 'cmb_nav_settings';
 function loadSettings() {
   const def = {quality:'balanced', voiceEnabled:false, voiceLang:'en', keepAwake:true, bgColor:''};
@@ -987,7 +988,11 @@ function animStep(now) {
   if (!userPos) { animOn = false; return; }
   const t = Math.min(1, (now - animT0) / ANIM_MS), e = 1 - (1 - t) * (1 - t);
   drawPos = [animFrom[0] + (userPos[0] - animFrom[0]) * e, animFrom[1] + (userPos[1] - animFrom[1]) * e];
-  if (followMode) { V.x = W / 2 - drawPos[0] * V.k; V.y = H / 2 - drawPos[1] * V.k; reqRender(); }
+  if (followMode) {
+    if (headingUp && typeof userHeading === 'number' && isFinite(userHeading)) { V.rot = -userHeading * Math.PI / 180; updateCompassUI(); }
+    setCenter(drawPos[0], drawPos[1]);
+    reqRender();
+  }
   else reqOv();
   if (t < 1) requestAnimationFrame(animStep); else animOn = false;
 }
@@ -997,8 +1002,23 @@ let rafQueued = false;
 /* ===== Coordinate & Geometry Helpers ===== */
 const mLng = () => 111320 * Math.cos(S.o.la * Math.PI / 180);
 const toXY = (la, ln) => [(ln - S.o.ln) * mLng(), -(la - S.o.la) * MLAT];
-const sc = (p, v = V) => [p[0] * v.k + v.x, p[1] * v.k + v.y];
-const wp = (m, v = V) => [(m[0] - v.x) / v.k, (m[1] - v.y) / v.k];
+const sc = (p, v = V) => {
+  const r = v.rot || 0;
+  if (!r) return [p[0] * v.k + v.x, p[1] * v.k + v.y];
+  const c = Math.cos(r), s = Math.sin(r);
+  return [(p[0] * c - p[1] * s) * v.k + v.x, (p[0] * s + p[1] * c) * v.k + v.y];
+};
+const wp = (m, v = V) => {
+  const dx = (m[0] - v.x) / v.k, dy = (m[1] - v.y) / v.k, r = v.rot || 0;
+  if (!r) return [dx, dy];
+  const c = Math.cos(r), s = Math.sin(r);
+  return [dx * c + dy * s, -dx * s + dy * c];
+};
+function setCenter(wx, wy, sx = W / 2, sy = H / 2, v = V) {
+  const r = v.rot || 0, c = Math.cos(r), s = Math.sin(r);
+  v.x = sx - (wx * c - wy * s) * v.k;
+  v.y = sy - (wx * s + wy * c) * v.k;
+}
 const rr = (a, i) => { const s = Math.sin(a * 12.9898 + i * 78.233) * 43758.5453; return s - Math.floor(s); };
 function shade(h, a) {
   if (!h || h[0] !== '#') return h || '#888';
@@ -1547,7 +1567,7 @@ function sliceRoute(pts, along) {
 
 /* ===== Static Map Drawing (exact port from editor) ===== */
 let RV = V, RW = W, RH = H;
-const rsc = p => [p[0] * RV.k + RV.x, p[1] * RV.k + RV.y];
+const rsc = p => sc(p, RV);
 
 function path(P, dy = 0, close = 1) {
   g.beginPath();
@@ -1586,11 +1606,19 @@ function anc(b, Hh) {
   return [q[0], q[1] - Hh];
 }
 function visBox(bx) {
-  return bx[2] * RV.k + RV.x > -80 && bx[0] * RV.k + RV.x < RW + 80 && bx[3] * RV.k + RV.y > -80 && bx[1] * RV.k + RV.y < RH + 120;
+  if (!(RV.rot || 0)) return bx[2] * RV.k + RV.x > -80 && bx[0] * RV.k + RV.x < RW + 80 && bx[3] * RV.k + RV.y > -80 && bx[1] * RV.k + RV.y < RH + 120;
+  const c0 = rsc([bx[0], bx[1]]), c1 = rsc([bx[2], bx[1]]), c2 = rsc([bx[2], bx[3]]), c3 = rsc([bx[0], bx[3]]);
+  const x0 = Math.min(c0[0], c1[0], c2[0], c3[0]), x1 = Math.max(c0[0], c1[0], c2[0], c3[0]);
+  const y0 = Math.min(c0[1], c1[1], c2[1], c3[1]), y1 = Math.max(c0[1], c1[1], c2[1], c3[1]);
+  return x1 > -80 && x0 < RW + 80 && y1 > -80 && y0 < RH + 120;
 }
 function vis(P) {
   let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
-  for (const p of P) { a = Math.min(a, p[0]); c = Math.max(c, p[0]); b = Math.min(b, p[1]); d = Math.max(d, p[1]); }
+  for (const p of P) {
+    const q = (RV.rot || 0) ? rsc(p) : p;
+    a = Math.min(a, q[0]); c = Math.max(c, q[0]); b = Math.min(b, q[1]); d = Math.max(d, q[1]);
+  }
+  if (RV.rot || 0) return c > -80 && a < RW + 80 && d > -80 && b < RH + 120;
   return c * RV.k + RV.x > -80 && a * RV.k + RV.x < RW + 80 && d * RV.k + RV.y > -80 && b * RV.k + RV.y < RH + 120;
 }
 function drawB(b, lab) {
@@ -1775,7 +1803,7 @@ function drawRoads() {
   g.lineCap = g.lineJoin = 'round';
   const sg = roadSig();
   if (sg !== RTS || RTL.length !== S.R.length) { RTS = sg; RTL = trimLines(S.R); }
-  const pa = r => { g.beginPath(); for (let k = 0; k < r.pts.length; k++) { const p = r.pts[k]; g[k ? 'lineTo' : 'moveTo'](p[0] * RV.k + RV.x, p[1] * RV.k + RV.y); } };
+  const pa = r => { g.beginPath(); for (let k = 0; k < r.pts.length; k++) { const s = rsc(r.pts[k]); g[k ? 'lineTo' : 'moveTo'](s[0], s[1]); } };
   const wd = r => Math.max(r.w * RV.k, 2);
   const TY = R_BY_TYPE;
   const rv = r => !r._box || visBox(r._box);
@@ -1829,7 +1857,7 @@ function getTreeSprite(c, variant) {
   return sp;
 }
 function drawT(t) {
-  const x = t.x * RV.k + RV.x, y = t.y * RV.k + RV.y, r = Math.max(3, t.s * RV.k * .85);
+  const [x, y] = rsc([t.x, t.y]), r = Math.max(3, t.s * RV.k * .85);
   const c = tc(t), variant = Math.floor(rr(t.x, t.y) * 3);
   const sp = getTreeSprite(c, variant);
   const sc2 = r / 30;
@@ -1913,10 +1941,30 @@ function drawStaticLive() {
   drawRoads();
   drawWalls();
   const lab = [];
-  for (let i = 0; i < sortedItems.length; i++) {
-    const it = sortedItems[i];
-    if (it.b) { if (visBox(it.o._box)) drawB(it.o, lab); }
-    else { if (visBox(it.box)) drawT(it.o); }
+  if (RV.rot || 0) {
+    const visIts = [];
+    for (let i = 0; i < sortedItems.length; i++) {
+      const it = sortedItems[i];
+      if (it.b) {
+        if (!visBox(it.o._box)) continue;
+        let sy = -1e9;
+        for (const p of (it.o._rpts || it.o.pts)) sy = Math.max(sy, rsc(p)[1]);
+        visIts.push({it, sy});
+      } else if (visBox(it.box)) {
+        visIts.push({it, sy: rsc([it.o.x, it.o.y])[1] + it.o.s * RV.k * .3});
+      }
+    }
+    visIts.sort((a, b) => (a.it.o.z || 0) - (b.it.o.z || 0) || a.sy - b.sy);
+    for (let i = 0; i < visIts.length; i++) {
+      const it = visIts[i].it;
+      if (it.b) drawB(it.o, lab); else drawT(it.o);
+    }
+  } else {
+    for (let i = 0; i < sortedItems.length; i++) {
+      const it = sortedItems[i];
+      if (it.b) { if (visBox(it.o._box)) drawB(it.o, lab); }
+      else { if (visBox(it.box)) drawT(it.o); }
+    }
   }
   if (labelMode !== 'none') {
     const showAll = labelMode === 'all';
@@ -1968,7 +2016,7 @@ function drawUserArrow() {
   g.fillStyle = fillSoft; g.fill();
   g.lineWidth = 1.2; g.strokeStyle = strokeSoft; g.stroke();
 
-  const rad = ((userHeading ?? 0) * Math.PI) / 180;
+  const rad = ((userHeading ?? 0) * Math.PI) / 180 + (V.rot || 0);
   g.save();
   g.translate(q[0], q[1]);
   g.rotate(rad);
@@ -2147,12 +2195,12 @@ function clampView() {
   const vb = viewBounds();
   if (!vb || !W || !H) return;
   const zm = zmin();
-  if (V.k < zm) { const f = zm / V.k; V.x = W / 2 - (W / 2 - V.x) * f; V.y = H / 2 - (H / 2 - V.y) * f; V.k = zm; }
+  if (V.k < zm) { const wc = wp([W / 2, H / 2]); V.k = zm; setCenter(wc[0], wc[1]); }
   if (followMode && userPos) return;   // following you: the view may leave the map so you're never lost
   // Keep the screen centre within the campus + user area so neither is lost when zooming out.
-  const cx = (W / 2 - V.x) / V.k, cy = (H / 2 - V.y) / V.k;
+  const [cx, cy] = wp([W / 2, H / 2]);
   const nx = Math.max(vb.minX, Math.min(vb.maxX, cx)), ny = Math.max(vb.minY, Math.min(vb.maxY, cy));
-  V.x = W / 2 - nx * V.k; V.y = H / 2 - ny * V.k;
+  setCenter(nx, ny);
 }
 
 function render() {
@@ -2761,9 +2809,14 @@ function updateScaleBar() {
 function updateCompassUI() {
   const needle = $('#compassNeedle'), lbl = $('#compassLbl');
   if (!needle || !lbl) return;
+  const rotDeg = ((V.rot || 0) * 180) / Math.PI;
   const h = typeof userHeading === 'number' && isFinite(userHeading) ? userHeading : 0;
-  needle.style.transform = `rotate(${-h}deg)`;
-  if (compassOn || (typeof userHeading === 'number' && isFinite(userHeading))) {
+  needle.style.transform = `rotate(${(V.rot || 0) ? rotDeg : -h}deg)`;
+  if (headingUp) {
+    lbl.textContent = 'HDG';
+  } else if (Math.abs(((rotDeg % 360) + 540) % 360 - 180) > 1.5) {
+    lbl.textContent = Math.round(((-rotDeg % 360) + 360) % 360) + '°';
+  } else if (compassOn || (typeof userHeading === 'number' && isFinite(userHeading))) {
     const dirs = ['N','NE','E','SE','S','SW','W','NW'];
     lbl.textContent = dirs[Math.round(h / 45) % 8] + ' ' + Math.round(h) + '°';
   } else {
@@ -2778,8 +2831,7 @@ function focusPoints(pts) {
   const padH = document.body.classList.contains('has-sheet') ? H * 0.25 : 40;
   const availH = Math.max(160, H - padH - 80);
   V.k = Math.max(ZMIN, Math.min(18, 0.78 * Math.min(W / Math.max(b - a, 14), availH / Math.max(d - c, 14))));
-  V.x = W / 2 - ((a + b) / 2) * V.k;
-  V.y = (H - padH) / 2 + 24 - ((c + d) / 2) * V.k;
+  setCenter((a + b) / 2, (c + d) / 2, W / 2, (H - padH) / 2 + 24);
 }
 
 function clearRoute() {
@@ -3036,8 +3088,7 @@ function refreshLocation() {
       $('#locBtn').classList.add('active');
       syncWakeLock();
       V.k = Math.max(V.k, 3.5);
-      V.x = W / 2 - userPos[0] * V.k;
-      V.y = H / 2 - userPos[1] * V.k;
+      setCenter(userPos[0], userPos[1]);
       reqRender();
     }
     showBanner('Refreshing native GPS location...', '');
@@ -3081,8 +3132,7 @@ function refreshLocation() {
       syncWakeLock();
       handlePosition(c.latitude, c.longitude, c.accuracy, c.heading, false, true);
       V.k = Math.max(V.k, 3.5);
-      V.x = W / 2 - userPos[0] * V.k;
-      V.y = H / 2 - userPos[1] * V.k;
+      setCenter(userPos[0], userPos[1]);
       reqRender();
       startBrowserGPS();
       showBanner(`Location updated (±${Math.round(c.accuracy)} m).`, '');
@@ -3197,11 +3247,13 @@ let gest = null, tapStart = null;
 
 function hitBuilding(w) {
   for (const gb of (S.GT || [])) if (Math.hypot(w[0] - gb._gc[0], w[1] - gb._gc[1]) < Math.max(4, 14 / V.k)) return gb;
-  const bs = S.B.map((b, i) => ({b, i, y:Math.max(...b.pts.map(p => p[1]))}))
+  const bs = S.B.map((b, i) => ({b, i, y: (V.rot || 0) ? Math.max(...b.pts.map(p => sc(p)[1])) : Math.max(...b.pts.map(p => p[1]))}))
     .sort((a, c) => (c.b.z || 0) - (a.b.z || 0) || c.y - a.y);
+  const sTap = sc(w);
   for (const {b} of bs) {
     const Hh = FLAT(b) ? 0 : Math.min(b.h * .5, 26 / V.k), P = b._rpts;
-    if (inP(w, P) || inP([w[0], w[1] + Hh], P)) return b;
+    const wRoof = (V.rot || 0) ? wp([sTap[0], sTap[1] + Hh * V.k]) : [w[0], w[1] + Hh];
+    if (inP(w, P) || inP(wRoof, P)) return b;
   }
   return null;
 }
@@ -3215,12 +3267,17 @@ cv.addEventListener('pointerdown', e => {
   busy = 1;
   if (ptrs.size === 1) {
     tapStart = {p, t:performance.now(), moved:false};
-    gest = {type:'pan', p0:p, v0:{...V}};
+    if (e.shiftKey) {
+      const c = [W / 2, H / 2];
+      gest = {type:'rot', p0:p, c, wc:wp(c), a0:Math.atan2(p[1] - c[1], p[0] - c[0]), r0:V.rot || 0};
+    } else {
+      gest = {type:'pan', p0:p, v0:{...V}};
+    }
   } else if (ptrs.size === 2) {
     tapStart = null;
     const [a, b] = [...ptrs.values()];
     const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    gest = {type:'pinch', d0:Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, mid, wMid:wp(mid), k0:V.k};
+    gest = {type:'pinch', d0:Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, a0:Math.atan2(b[1] - a[1], b[0] - a[0]), mid, wMid:wp(mid), k0:V.k, r0:V.rot || 0, rotActive:false};
   }
 });
 
@@ -3233,7 +3290,14 @@ cv.addEventListener('pointermove', e => {
     followMode = false;
     $('#locBtn').classList.remove('active');
   }
-  if (ptrs.size === 1 && gest && gest.type === 'pan') {
+  if (ptrs.size === 1 && gest && gest.type === 'rot') {
+    headingUp = false;
+    const ang = Math.atan2(p[1] - gest.c[1], p[0] - gest.c[0]);
+    V.rot = gest.r0 + (ang - gest.a0);
+    setCenter(gest.wc[0], gest.wc[1], gest.c[0], gest.c[1]);
+    updateCompassUI();
+    reqRender();
+  } else if (ptrs.size === 1 && gest && gest.type === 'pan') {
     V.x = gest.v0.x + p[0] - gest.p0[0];
     V.y = gest.v0.y + p[1] - gest.p0[1];
     reqRender();
@@ -3241,10 +3305,23 @@ cv.addEventListener('pointermove', e => {
     const [a, b] = [...ptrs.values()];
     const d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1;
     const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    let da = ((ang - gest.a0 + Math.PI) % (2 * Math.PI)) - Math.PI;
+    if (da < -Math.PI) da += 2 * Math.PI;
+    if (!gest.rotActive && Math.abs(da) > 0.09) {
+      gest.rotActive = true;
+      gest.a0 = ang;
+      gest.r0 = V.rot || 0;
+      da = 0;
+    }
+    if (gest.rotActive) {
+      headingUp = false;
+      V.rot = gest.r0 + da;
+      updateCompassUI();
+    }
     const nk = Math.max(zmin(), Math.min(ZMAX, gest.k0 * (d / gest.d0)));
     V.k = nk;
-    V.x = mid[0] - gest.wMid[0] * nk;
-    V.y = mid[1] - gest.wMid[1] * nk;
+    setCenter(gest.wMid[0], gest.wMid[1], mid[0], mid[1]);
     reqRender();
   }
 });
@@ -3291,27 +3368,34 @@ cv.addEventListener('pointercancel', endPointer);
 cv.addEventListener('wheel', e => {
   e.preventDefault();
   const m = ptPos(e), w = wp(m);
+  if (e.shiftKey) {
+    headingUp = false;
+    V.rot = (V.rot || 0) + e.deltaY * 0.003;
+    setCenter(w[0], w[1], m[0], m[1]);
+    updateCompassUI();
+    reqRender();
+    return;
+  }
   V.k = Math.max(zmin(), Math.min(ZMAX, V.k * Math.exp(-e.deltaY * 0.003)));
-  V.x = m[0] - w[0] * V.k;
-  V.y = m[1] - w[1] * V.k;
+  setCenter(w[0], w[1], m[0], m[1]);
   reqRender();
 }, {passive:false});
 
 /* ===== UI Controls ===== */
 function zoomTo(k) {
-  k = Math.max(zmin(), Math.min(ZMAX, k));
-  const f = k / V.k;
-  V.x = W / 2 - (W / 2 - V.x) * f;
-  V.y = H / 2 - (H / 2 - V.y) * f;
-  V.k = k;
+  const wc = wp([W / 2, H / 2]);
+  V.k = Math.max(zmin(), Math.min(ZMAX, k));
+  setCenter(wc[0], wc[1]);
   reqRender();
 }
 function fit() {
   if (!bounds) { V = {x:W / 2, y:H / 2, k:3}; reqRender(); return; }
   const {minX, maxX, minY, maxY} = bounds;
+  V.rot = 0;
+  headingUp = false;
   V.k = Math.max(ZMIN, Math.min(ZMAX, .88 * Math.min(W / Math.max(maxX - minX, 10), H / Math.max(maxY - minY, 10))));
-  V.x = W / 2 - (minX + maxX) / 2 * V.k;
-  V.y = H / 2 - (minY + maxY) / 2 * V.k;
+  setCenter((minX + maxX) / 2, (minY + maxY) / 2);
+  updateCompassUI();
   reqRender();
 }
 
@@ -3330,8 +3414,7 @@ $('#locBtn').onclick = () => {
   syncWakeLock();
   if (followMode) {
     V.k = Math.max(V.k, 3.5);
-    V.x = W / 2 - userPos[0] * V.k;
-    V.y = H / 2 - userPos[1] * V.k;
+    setCenter(userPos[0], userPos[1]);
     reqRender();
   }
 };
@@ -3426,20 +3509,40 @@ function setTurnCollapsed(v) {
 $('#turnClose').onclick = e => { e.stopPropagation(); setTurnCollapsed(!turnCollapsed); };
 $('#turnBanner').addEventListener('click', () => { if (turnCollapsed) setTurnCollapsed(false); });
 
-// Compass button
+// Compass button: tap to reset North-up, or toggle Heading-up while following
 $('#compassBtn').onclick = async () => {
   if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
     try { await DeviceOrientationEvent.requestPermission(); } catch (e) {}
   }
-  if (userPos && followMode) {
-    V.x = W / 2 - userPos[0] * V.k;
-    V.y = H / 2 - userPos[1] * V.k;
+  const hasRot = Math.abs((((V.rot || 0) * 180 / Math.PI) % 360 + 540) % 360 - 180) > 1.5;
+  if (hasRot || headingUp) {
+    headingUp = false;
+    V.rot = 0;
+    if (userPos && followMode) setCenter(userPos[0], userPos[1]);
+    else {
+      const wc = wp([W / 2, H / 2]);
+      setCenter(wc[0], wc[1]);
+    }
+    updateCompassUI();
+    showToast('North-up view');
+    reqRender();
+    return;
+  }
+  if (userPos && followMode && typeof userHeading === 'number' && isFinite(userHeading)) {
+    headingUp = true;
+    V.rot = -userHeading * Math.PI / 180;
+    setCenter(userPos[0], userPos[1]);
+    updateCompassUI();
+    showToast(`Heading-up · ${Math.round(userHeading)}°`);
+  } else if (userPos && followMode) {
+    setCenter(userPos[0], userPos[1]);
+    showToast(compassOn ? `Heading ${Math.round(userHeading || 0)}° · View centered` : 'North-up view centered');
   } else {
     followMode = false;
     $('#locBtn').classList.remove('active');
     fit();
+    showToast('North-up view centered');
   }
-  showToast(compassOn ? `Heading ${Math.round(userHeading || 0)}° · View centered` : 'North-up view centered');
   reqRender();
 };
 
@@ -4319,12 +4422,54 @@ function stopMeet() {
   showBanner('Location sharing stopped.', 'warn');
 }
 
+async function copyText(str) {
+  if (navigator.clipboard && window.isSecureContext) {
+    try { await navigator.clipboard.writeText(str); return true; } catch (e) {}
+  }
+  const ta = document.createElement('textarea');
+  ta.value = str; ta.setAttribute('readonly', '');
+  ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+  document.body.appendChild(ta);
+  ta.select(); ta.setSelectionRange(0, str.length);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) {}
+  ta.remove();
+  return ok;
+}
+
+function openMeetShareFallback(text, link) {
+  xBox.textContent = ''; xBox.dataset.view = 'meet-share';
+  xAdd('h3', 'Invite Friend');
+  xAdd('p', 'Share your Meet Up code or open an app below:');
+  const box = xAdd('input'); box.value = text.replace(/\n/g, ' '); box.readOnly = true;
+  box.onclick = () => { box.select(); box.setSelectionRange(0, box.value.length); };
+  xAdd('button', '📋 Copy invite & link', async () => {
+    const ok = await copyText(text);
+    showBanner(ok ? 'Invite copied! Paste it in Messenger or any app.' : 'Long-press the text above to copy.', 'warn');
+  });
+  if (link) {
+    const msgLink = xAdd('a', '💬 Share via Messenger');
+    msgLink.href = 'fb-messenger://share/?link=' + encodeURIComponent(link);
+    msgLink.onclick = () => { copyText(text); };
+  }
+  const smsLink = xAdd('a', '✉️ Share via SMS / Messages');
+  smsLink.href = 'sms:?body=' + encodeURIComponent(text);
+  xAdd('button', 'Back', () => openMeet());
+  xPanel.classList.add('show');
+}
+
 function shareMeet() {
-  const link = pinBase ? `${pinBase}?meet=${meet.code}` : '';
-  const text = `Meet me on GABAY RSU. Code: ${meet.code}${link ? '\n' + link : ''}`;
-  if (window.AndroidShare) window.AndroidShare.share(text);
-  else if (navigator.share) navigator.share({ text }).catch(() => {});
-  else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => showBanner('Invite copied.', 'warn'));
+  const base = pinBase || PUBLIC_URL;
+  const link = base ? `${base}?meet=${meet.code}` : '';
+  const msg = `Meet me on GABAY RSU. Code: ${meet.code}`;
+  const text = link ? `${msg}\n${link}` : msg;
+  if (window.AndroidShare) { window.AndroidShare.share(text); return; }
+  if (navigator.share) {
+    navigator.share({ title: 'GABAY RSU Meet Up', text: msg, url: link || undefined })
+      .catch(e => { if (e && e.name !== 'AbortError') openMeetShareFallback(text, link); });
+    return;
+  }
+  openMeetShareFallback(text, link);
 }
 
 function openMeet(prefill = '') {
@@ -4338,14 +4483,34 @@ function openMeet(prefill = '') {
     xAdd('button', 'Create new code', () => startMeet('', name.value));
     xAdd('button', 'Join with code', () => code.value ? startMeet(code.value, name.value) : code.focus());
   } else {
-    xAdd('h4', 'Code: ' + meet.code);
+    const codeRow = document.createElement('div');
+    codeRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 4px';
+    const codeH = document.createElement('h4');
+    codeH.textContent = 'Code: ' + meet.code;
+    codeH.style.margin = '0';
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.textContent = 'Copy';
+    copyBtn.style.cssText = 'width:auto;margin:0;padding:7px 14px;font-weight:700;background:#ecfdf5;color:#166534;border-color:#bbf7d0;border-radius:10px';
+    copyBtn.onclick = async () => {
+      const ok = await copyText(meet.code);
+      if (ok) {
+        copyBtn.textContent = 'Copied!';
+        showBanner('Code copied: ' + meet.code, 'warn');
+        setTimeout(() => { if (copyBtn.isConnected) copyBtn.textContent = 'Copy'; }, 1600);
+      } else {
+        showBanner('Code: ' + meet.code, 'warn');
+      }
+    };
+    codeRow.append(codeH, copyBtn);
+    xBox.appendChild(codeRow);
     xAdd('p', myFix ? 'You are sharing your location.' : 'Waiting for your GPS...');
     xAdd('button', 'Send invite', shareMeet);
     if (!meet.others.length) xAdd('p', 'Waiting for your friend to join...');
     meet.others.forEach(m => {
       xAdd('button', 'Find ' + m.name + ' on map', () => {
         const p = toXY(m.lat, m.lng);
-        xClose(); followMode = false; V.x = W / 2 - p[0] * V.k; V.y = H / 2 - p[1] * V.k; reqRender();
+        xClose(); followMode = false; setCenter(p[0], p[1]); reqRender();
       });
       const b = m.spot && places().find(x => x.n === m.spot);
       if (b) xAdd('button', `${m.name} wants to meet at ${b.n}. Go there`, () => goPlace(b));
@@ -4428,7 +4593,7 @@ function shareLocation() {
 
 function focusPin() {
   const p = toXY(pin.lat, pin.lng);
-  followMode = false; V.x = W / 2 - p[0] * V.k; V.y = H / 2 - p[1] * V.k; reqRender(); reqOv();
+  followMode = false; setCenter(p[0], p[1]); reqRender(); reqOv();
 }
 function openPin() {
   xBox.textContent = ''; xBox.dataset.view = 'pin';
