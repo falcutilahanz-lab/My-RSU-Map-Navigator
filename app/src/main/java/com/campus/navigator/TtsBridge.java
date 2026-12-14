@@ -20,6 +20,7 @@ public class TtsBridge implements TextToSpeech.OnInitListener {
     private final TextToSpeech tts;
     private final Object lock = new Object();
     private volatile boolean ready = false;
+    private String language = "en-US"; // set by the page's Voice Language switch
     private String pending = null;   // text asked for before the engine finished starting
 
     public TtsBridge(Context ctx) {
@@ -52,6 +53,7 @@ public class TtsBridge implements TextToSpeech.OnInitListener {
         String toSpeak;
         synchronized (lock) {
             ready = true;
+            applyLanguage();
             toSpeak = pending;
             pending = null;
         }
@@ -74,6 +76,25 @@ public class TtsBridge implements TextToSpeech.OnInitListener {
         int res = tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "nav_" + System.currentTimeMillis());
         if (res == TextToSpeech.ERROR) {
             Log.e(TAG, "tts.speak() returned ERROR for text: " + text);
+        }
+    }
+
+    @JavascriptInterface
+    public void setLanguage(String tag) {
+        synchronized (lock) {
+            if (tag == null || tag.equals(language)) return;
+            language = tag;
+            if (ready) applyLanguage();
+        }
+    }
+
+    /** Keeps the current voice if the phone has no voice data for the chosen language. */
+    private void applyLanguage() {
+        Locale locale = Locale.forLanguageTag(language);
+        if (tts.isLanguageAvailable(locale) >= TextToSpeech.LANG_AVAILABLE) {
+            tts.setLanguage(locale);
+        } else {
+            Log.w(TAG, "No voice data for " + language);
         }
     }
 
