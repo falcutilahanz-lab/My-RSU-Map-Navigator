@@ -44,6 +44,16 @@ import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.location.LocationSettingsRequest;
 import com.google.android.gms.location.Priority;
 
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import org.json.JSONObject;
+
 /**
  * GABAY RSU MainActivity:
  * - Loads live GitHub Pages URL when online (auto-updates map & UI), falls back to bundled assets offline.
@@ -52,6 +62,8 @@ import com.google.android.gms.location.Priority;
 public class MainActivity extends Activity implements SensorEventListener {
     private static final String LIVE_URL = "https://falcutilahanz-lab.github.io/My-RSU-Map-Navigator/navigator.html?map=campus-layout.json";
     private static final String OFFLINE_URL = "https://appassets.androidplatform.net/assets/navigator.html?map=campus-layout.json";
+
+    private static final String MAP_URL = "https://falcutilahanz-lab.github.io/My-RSU-Map-Navigator/campus-layout.json";
 
     private WebView wv;
     private TtsBridge tts;
@@ -88,6 +100,13 @@ public class MainActivity extends Activity implements SensorEventListener {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
                 if (u != null && "appassets.androidplatform.net".equals(u.getHost())) {
+                    // offline copy: prefer the map saved from the last time there was internet
+                    File saved = new File(getFilesDir(), "campus-layout.json");
+                    if ("/assets/campus-layout.json".equals(u.getPath()) && saved.exists()) {
+                        try {
+                            return new WebResourceResponse("application/json", "utf-8", new FileInputStream(saved));
+                        } catch (IOException ignored) { }
+                    }
                     return loader.shouldInterceptRequest(u);
                 }
                 return super.shouldInterceptRequest(v, r);
@@ -135,12 +154,37 @@ public class MainActivity extends Activity implements SensorEventListener {
         }, "AndroidShare");
 
         wv.loadUrl(isOnline() ? LIVE_URL : OFFLINE_URL);
+        if (isOnline()) saveLatestMap();
 
         fused = LocationServices.getFusedLocationProviderClient(this);
         sm = (SensorManager) getSystemService(SENSOR_SERVICE);
         rot = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
         if (!granted()) ActivityCompat.requestPermissions(this, new String[]{
                 Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 1);
+    }
+
+    /** Downloads the newest map in the background so offline mode is not stuck on the APK's copy. */
+    private void saveLatestMap() {
+        new Thread(() -> {
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL(MAP_URL).openConnection();
+                c.setConnectTimeout(10000);
+                c.setReadTimeout(20000);
+                c.setUseCaches(false);
+                try (InputStream in = c.getInputStream(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                    if (c.getResponseCode() != 200) return;
+                    byte[] buf = new byte[8192];
+                    for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+                    JSONObject map = new JSONObject(out.toString("UTF-8"));
+                    if (!map.has("B") || !map.has("R")) return; // not a campus map
+                    File tmp = new File(getFilesDir(), "campus-layout.tmp");
+                    try (FileOutputStream f = new FileOutputStream(tmp)) { out.writeTo(f); }
+                    tmp.renameTo(new File(getFilesDir(), "campus-layout.json"));
+                } finally {
+                    c.disconnect();
+                }
+            } catch (Exception ignored) { } // keep the previous copy
+        }).start();
     }
 
     private boolean isOnline() {
