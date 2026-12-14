@@ -112,6 +112,16 @@ public class MainActivity extends Activity implements SensorEventListener {
 
         // Tells the page that Android supplies GPS & native TextToSpeech.
         wv.addJavascriptInterface(new Object() { @JavascriptInterface public boolean on() { return true; } }, "AndroidGps");
+        // Exposes the installed APK versionName (from build.gradle) so navigator.html knows if an update is needed.
+        wv.addJavascriptInterface(new Object() {
+            @JavascriptInterface public String version() {
+                try {
+                    return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+                } catch (Exception e) {
+                    return "2.0";
+                }
+            }
+        }, "AndroidApp");
         tts = new TtsBridge(this);
         wv.addJavascriptInterface(tts, "AndroidTts");
         // Lets the page open the phone's share menu (Messenger, SMS, ...).
