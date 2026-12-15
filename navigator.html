@@ -979,6 +979,9 @@ let routeProgressDist = 0;
 let drawPos = null, animFrom = null, animT0 = 0, animOn = false;
 const ANIM_MS = 450;
 let lastFixT = 0, courseAnchor = null, courseLockUntil = 0;
+/* GPS filtering state */
+let lastGoodT = 0, outlierRun = 0, offRouteRun = 0, lastRerouteT = 0;
+let snapPos = null;   // display-only: where the arrow is drawn when you are walking on a road
 function startArrowAnim() {
   animFrom = drawPos ? [...drawPos] : [...userPos];
   animT0 = performance.now();
@@ -987,7 +990,8 @@ function startArrowAnim() {
 function animStep(now) {
   if (!userPos) { animOn = false; return; }
   const t = Math.min(1, (now - animT0) / ANIM_MS), e = 1 - (1 - t) * (1 - t);
-  drawPos = [animFrom[0] + (userPos[0] - animFrom[0]) * e, animFrom[1] + (userPos[1] - animFrom[1]) * e];
+  const tgt = snapPos || userPos;
+  drawPos = [animFrom[0] + (tgt[0] - animFrom[0]) * e, animFrom[1] + (tgt[1] - animFrom[1]) * e];
   if (followMode) {
     if (headingUp && typeof userHeading === 'number' && isFinite(userHeading)) { V.rot = -userHeading * Math.PI / 180; updateCompassUI(); }
     setCenter(drawPos[0], drawPos[1]);
@@ -2441,7 +2445,7 @@ function syncSimUI() {
 }
 function setAutoPreviewStart() {
   const pt = getDefaultStartPoint();
-  userPos = pt;
+  userPos = pt; snapPos = null;
   userAcc = 8;
   isSim = true;
   autoSim = true;
@@ -2970,6 +2974,17 @@ document.addEventListener('click', e => {
 });
 
 /* ===== GPS & Android Native Bridge ===== */
+/* closest point on the walking-road graph (used only to draw the arrow neatly on the road) */
+function nearestRoadPt(p) {
+  let best = null;
+  for (const e of G.edges) {
+    const a = G.nodes[e[0]], b = G.nodes[e[1]], dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy;
+    const t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)) : 0;
+    const qx = a[0] + dx * t, qy = a[1] + dy * t, d = Math.hypot(p[0] - qx, p[1] - qy);
+    if (!best || d < best.d) best = {q: [qx, qy], d};
+  }
+  return best;
+}
 function handlePosition(lat, lng, acc, heading, simulated, force = false) {
   const raw = toXY(lat, lng);
   const a = typeof acc === 'number' && isFinite(acc) ? Math.max(3, acc) : 15;
@@ -2979,11 +2994,20 @@ function handlePosition(lat, lng, acc, heading, simulated, force = false) {
   const nowT = performance.now();
   if (!userPos || simulated || force) {
     userPos = raw; drawPos = [...raw]; courseAnchor = raw;
+    lastGoodT = nowT; outlierRun = 0;
   } else {
+    const sinceGood = Math.min(10, (nowT - lastGoodT) / 1000);
+    // 1) very poor fix (accuracy worse than 30 m): ignore it, unless nothing better came for 10 s
+    if (a > 30 && sinceGood < 10) return;
     const jump = Math.hypot(raw[0] - userPos[0], raw[1] - userPos[1]);
     if (jump < Math.min(a * 0.15, 1)) return;            // tiny GPS jitter only
-    // Poor fix (big accuracy circle) and a small jump: move halfway. Good fix: take it as is.
-    userPos = (a > 20 && jump < a * 0.5) ? [userPos[0] + (raw[0] - userPos[0]) * .5, userPos[1] + (raw[1] - userPos[1]) * .5] : raw;
+    // 2) a jump a walker cannot make: ignore up to 2 such fixes in a row, believe the 3rd
+    const maxJump = Math.max(12, a * 1.5) + 5 * sinceGood;
+    if (jump > maxJump && ++outlierRun <= 2) return;
+    outlierRun = 0; lastGoodT = nowT;
+    // 3) accuracy-weighted smoothing: good fix (<= 5 m) is taken as is, poorer fixes move less
+    const k = Math.max(.35, Math.min(1, 5 / a));
+    userPos = k >= 1 ? raw : [userPos[0] + (raw[0] - userPos[0]) * k, userPos[1] + (raw[1] - userPos[1]) * k];
     // Walking direction from movement (more reliable than the compass while walking)
     const dt = (nowT - lastFixT) / 1000;
     const spd = dt > 0 ? jump / dt : 0;
@@ -3001,6 +3025,11 @@ function handlePosition(lat, lng, acc, heading, simulated, force = false) {
     heading = null;
   }
   lastFixT = nowT;
+  snapPos = null;
+  if (!simulated && G && a <= 30) {
+    const sp = nearestRoadPt(userPos);
+    if (sp && sp.d <= Math.max(4, Math.min(12, a * 0.8))) snapPos = sp.q;
+  }
   startArrowAnim();
 
   if (compassOn || Date.now() < courseLockUntil) {
@@ -3025,11 +3054,14 @@ function handlePosition(lat, lng, acc, heading, simulated, force = false) {
       updateTurnBanner();
     } else if (activeRoute && activeRoute.ok && activeRoute.pts.length >= 2) {
       const proj = projectOnRoute(activeRoute.pts, userPos, routeProgressDist);
-      if (proj.offRouteDist <= 15) {
+      if (proj.offRouteDist <= Math.max(15, a * 1.2)) {
+        offRouteRun = 0;
         routeProgressDist = Math.max(routeProgressDist - 3, proj.distAlong);
         updateSheet(activeRoute);
         updateTurnBanner();
-      } else {
+      } else if ((++offRouteRun >= 3 || proj.offRouteDist > 40) && nowT - lastRerouteT > 4000) {
+        // only re-route after several fixes in a row are off the route (not on one noisy fix)
+        offRouteRun = 0; lastRerouteT = nowT;
         routeToBuilding(destB, false);
       }
     } else if (!lastRoutePos || Math.hypot(userPos[0] - lastRoutePos[0], userPos[1] - lastRoutePos[1]) > 2.5) {
@@ -3560,7 +3592,7 @@ syncOnlineStatus();
 
 function clearTestLocation() {
   isSim = false; autoSim = false; simMode = false;
-  userPos = null; drawPos = null; courseAnchor = null; userHeading = null;
+  userPos = null; drawPos = null; snapPos = null; courseAnchor = null; userHeading = null;
   wasOutsideCampus = false; outsideWarnDismissed = false; outsideBannerActive = false;
   syncSimUI();
   hideBanner();
