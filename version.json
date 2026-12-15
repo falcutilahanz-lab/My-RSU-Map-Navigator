@@ -1,5 +1,5 @@
 {
-  "version": "2.1",
+  "version": "2.2",
   "apkUrl": "https://github.com/falcutilahanz-lab/My-RSU-Map-Navigator/releases/download/latest/app-debug.apk",
-  "notes": "Campus Navigator v2.0 with Entrance/Exit routing, Voice Guide, and Supabase Reviews."
+  "notes": "Offline Filipino voice at Meet Up links. I-uninstall muna ang lumang app bago i-install ito (isang beses lang)."
 }
