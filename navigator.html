@@ -3728,7 +3728,7 @@ document.querySelectorAll('.set-acc-btn').forEach(btn => {
   });
 });
 
-const APP_VERSION = '2.0';
+const APP_VERSION = '2.2';
 const UPDATE_URL = 'https://raw.githubusercontent.com/falcutilahanz-lab/My-RSU-Map-Navigator/main/version.json';
 
 function isNewerVer(remote, local) {
@@ -4857,6 +4857,21 @@ gateRoute = function (from, to, destBld) {
   /* dashed line runs from the user to the second point, never straight across a wall */
   return { ...best.rest, pts: best.pts.slice(1), len: length(best.pts), snapFrom: { ...best.rest.snapFrom, q: best.pts[1], d: best.first }, conn: [best.first, best.rest.conn[1]] };
 };
+})();
+</script>
+<script>
+/* "Open in app" button for shared Meet Up / location links opened in an Android browser */
+(() => {
+  const m = location.search.match(/[?&](meet=[\w-]+|pin=[-\d.,%A-F]+)/i);
+  if (!m || window.AndroidApp || !/Android/i.test(navigator.userAgent)) return;
+  const a = document.createElement('a');
+  a.textContent = 'Open in Gabay RSU app';
+  a.href = `intent://open?${m[1]}#Intent;scheme=gabayrsu;package=com.campus.navigator;S.browser_fallback_url=${encodeURIComponent(location.href)};end`;
+  a.style.cssText = 'position:fixed;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top,0px));z-index:99999;padding:14px;border-radius:12px;background:#15803d;color:#fff;font:600 16px sans-serif;text-align:center;text-decoration:none';
+  const x = document.createElement('span');
+  x.textContent = '✕'; x.style.cssText = 'float:right;padding:0 4px';
+  x.onclick = e => { e.preventDefault(); a.remove(); };
+  a.append(x); document.body.append(a);
 })();
 </script>
 </body>

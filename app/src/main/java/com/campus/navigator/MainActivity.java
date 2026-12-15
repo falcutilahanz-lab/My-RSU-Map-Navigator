@@ -124,7 +124,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError err) {
                 if (r != null && r.isForMainFrame() && !fellBackOffline) {
                     fellBackOffline = true;
-                    v.loadUrl(OFFLINE_URL);
+                    v.loadUrl(OFFLINE_URL + linkQuery(getIntent()));
                 }
             }
         });
@@ -153,7 +153,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             }
         }, "AndroidShare");
 
-        wv.loadUrl(isOnline() ? LIVE_URL : OFFLINE_URL);
+        wv.loadUrl(LIVE_URL + linkQuery(getIntent())); // sw.js serves the saved copy offline
         if (isOnline()) saveLatestMap();
 
         fused = LocationServices.getFusedLocationProviderClient(this);
@@ -161,6 +161,23 @@ public class MainActivity extends Activity implements SensorEventListener {
         rot = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
         if (!granted()) ActivityCompat.requestPermissions(this, new String[]{
                 Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 1);
+    }
+
+    /** gabayrsu://open?meet=CODE or ?pin=LAT,LNG -> "&meet=CODE" / "&pin=LAT,LNG" */
+    private String linkQuery(Intent i) {
+        Uri u = i == null ? null : i.getData();
+        if (u == null || !"gabayrsu".equals(u.getScheme())) return "";
+        String q = u.getEncodedQuery();
+        return q != null && q.matches("(meet=[A-Za-z0-9_-]+|pin=[0-9.,%A-Fa-f-]+)") ? "&" + q : "";
+    }
+
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        String q = linkQuery(i);
+        if (q.isEmpty()) return;
+        setIntent(i);
+        fellBackOffline = false;
+        wv.loadUrl(LIVE_URL + q);
     }
 
     /** Downloads the newest map in the background so offline mode is not stuck on the APK's copy. */
